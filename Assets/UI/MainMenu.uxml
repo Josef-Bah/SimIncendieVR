@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/UI/MainMenu.uss" />
+
+    <ui:VisualElement name="menu-root" class="menu-root">
+
+        <ui:VisualElement name="main-panel" class="menu-card">
+            <ui:Label text="FLASH FLOOD" class="title" />
+            <ui:Label text="Rescue everyone before the water wins" class="subtitle" />
+            <ui:Button name="play-button" text="Play" class="menu-button primary" />
+            <ui:Button name="options-button" text="Options" class="menu-button" />
+            <ui:Button name="quit-button" text="Quit" class="menu-button" />
+            <ui:Foldout name="controls-fold" text="Controls" value="false" class="controls-fold">
+                <ui:Label class="controls-text" text="WASD / ZQSD move, Shift run, Space jump or swim up, Ctrl dive&#10;[E] interact (alarm, launcher, lifebuoy)&#10;[LMB] throw sandbags at leaks, [G] drop the launcher&#10;[RMB] throw a lifebuoy, [F] wear a lifebuoy&#10;[H] help, [M] mute, [R] restart, [Esc] menu&#10;Gamepad: sticks, A jump, X interact, triggers fire / lifebuoy" />
+            </ui:Foldout>
+            <ui:Label text="v1.0  -  XRA 4SSA" class="version" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="options-panel" class="menu-card hidden">
+            <ui:Label text="OPTIONS" class="title small" />
+            <ui:Slider name="volume-slider" label="Volume" low-value="0" high-value="1" value="1" class="option-row" />
+            <ui:Slider name="sensitivity-slider" label="Mouse sensitivity" low-value="0.2" high-value="4" value="1.5" class="option-row" />
+            <ui:Toggle name="mute-toggle" label="Mute" class="option-row" />
+            <ui:DropdownField name="quality-dropdown" label="Graphics quality" class="option-row" />
+            <ui:Button name="back-button" text="Back" class="menu-button" />
+        </ui:VisualElement>
+
+    </ui:VisualElement>
+</ui:UXML>

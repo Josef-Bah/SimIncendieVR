@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ui:UXML xmlns:ui="UnityEngine.UIElements" xmlns:uie="UnityEditor.UIElements" editor-extension-mode="False">
+    <ui:Style src="project://database/Assets/UI/HUD.uss" />
+
+    <ui:VisualElement name="root" picking-mode="Ignore" class="hud-root">
+
+        <ui:VisualElement name="underwater-overlay" picking-mode="Ignore" class="underwater-overlay hidden" />
+
+        <ui:VisualElement picking-mode="Ignore" class="top-bar">
+            <ui:VisualElement picking-mode="Ignore">
+                <ui:Label name="timer-label" text="02:30" class="timer-label" />
+                <ui:ProgressBar name="health-bar" title="HEALTH" low-value="0" high-value="100" value="100" class="hud-bar health-bar" />
+                <ui:ProgressBar name="oxygen-bar" title="OXYGEN" low-value="0" high-value="100" value="100" class="hud-bar oxygen-bar hidden" />
+            </ui:VisualElement>
+            <ui:VisualElement picking-mode="Ignore" class="right-column">
+                <ui:Label name="evac-label" text="Safe: 0/0" class="evac-label" />
+                <ui:Label name="water-label" text="Water: 0.00 m" class="water-label" />
+                <ui:Label name="lifebuoy-label" text="Lifebuoys: 0" class="lifebuoy-label" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+        <ui:Label name="objective-label" text="Objective" picking-mode="Ignore" class="objective-label" />
+        <ui:Label text="+" picking-mode="Ignore" class="crosshair" />
+        <ui:Label name="prompt-label" text="" picking-mode="Ignore" class="prompt-label" />
+        <ui:Label name="message-label" text="" picking-mode="Ignore" class="message-label hidden" />
+        <ui:Label name="tool-label" text="" picking-mode="Ignore" class="tool-label" />
+        <ui:Label name="fps-label" text="FPS" picking-mode="Ignore" class="fps-label" />
+
+        <ui:VisualElement name="help-panel" picking-mode="Ignore" class="help-panel">
+            <ui:Label text="CONTROLS" picking-mode="Ignore" class="help-title" />
+            <ui:Label text="WASD / ZQSD move   Shift run   Space jump / swim up   Ctrl dive" picking-mode="Ignore" class="help-line" />
+            <ui:Label text="[E] interact (alarm, launcher, lifebuoy)" picking-mode="Ignore" class="help-line" />
+            <ui:Label text="[LMB] throw sandbags at leaks   [G] drop launcher" picking-mode="Ignore" class="help-line" />
+            <ui:Label text="[RMB] throw lifebuoy to a swimmer   [F] wear lifebuoy" picking-mode="Ignore" class="help-line" />
+            <ui:Label text="[M] mute   [R] restart   [Esc] menu   [H] hide this" picking-mode="Ignore" class="help-line" />
+        </ui:VisualElement>
+
+        <ui:VisualElement name="end-panel" class="end-panel hidden">
+            <ui:Label name="end-title" text="" class="end-title" />
+            <ui:Label name="end-reason" text="" class="end-reason" />
+            <ui:Label text="MISSION LOG" class="log-title" />
+            <ui:ListView name="log-list" fixed-item-height="26" selection-type="None" show-border="false" class="log-list" />
+            <ui:VisualElement class="end-button-row">
+                <ui:Button name="restart-btn" text="Restart (R)" class="end-button" />
+                <ui:Button name="menu-btn" text="Main menu (Esc)" class="end-button" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+
+    </ui:VisualElement>
+</ui:UXML>

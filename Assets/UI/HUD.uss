@@ -1,0 +1,123 @@
+/* ------------------------------------------------------------------
+   Flash Flood - HUD style sheet (USS)
+   Classes instead of inline styles: change the look here, not in the UXML.
+   ------------------------------------------------------------------ */
+
+.hidden { display: none; }
+
+.hud-root { flex-grow: 1; }
+
+/* blue tint when the camera is under water */
+.underwater-overlay {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    background-color: rgba(10, 70, 120, 0.40);
+}
+
+/* ---- top bar ---- */
+.top-bar {
+    flex-direction: row;
+    justify-content: space-between;
+    padding: 16px;
+}
+.right-column { align-items: flex-end; }
+
+.timer-label {
+    font-size: 32px;
+    color: white;
+    -unity-font-style: bold;
+}
+.timer-critical { color: rgb(255, 70, 70); }
+
+.evac-label { font-size: 24px; color: white; }
+.water-label { font-size: 22px; color: rgb(120, 200, 255); }
+.lifebuoy-label { font-size: 20px; color: rgb(255, 170, 120); }
+
+.hud-bar { width: 260px; margin-top: 4px; }
+.health-bar .unity-progress-bar__progress { background-color: rgb(210, 60, 60); }
+.oxygen-bar .unity-progress-bar__progress { background-color: rgb(80, 170, 255); }
+
+/* ---- centre ---- */
+.objective-label {
+    position: absolute;
+    top: 16px; left: 0; right: 0;
+    -unity-text-align: upper-center;
+    font-size: 22px;
+    color: rgb(255, 220, 80);
+}
+.crosshair {
+    position: absolute;
+    top: 50%; left: 50%;
+    translate: -50% -50%;
+    font-size: 28px;
+    color: white;
+}
+.prompt-label {
+    position: absolute;
+    bottom: 30%; left: 0; right: 0;
+    -unity-text-align: middle-center;
+    font-size: 22px;
+    color: white;
+}
+.message-label {
+    position: absolute;
+    bottom: 80px; left: 200px; right: 200px;
+    -unity-text-align: middle-center;
+    font-size: 26px;
+    color: white;
+    background-color: rgba(0, 0, 0, 0.6);
+    padding: 10px;
+    border-radius: 8px;
+}
+
+/* ---- bottom ---- */
+.tool-label { position: absolute; bottom: 16px; left: 16px; font-size: 18px; color: white; }
+.fps-label { position: absolute; bottom: 16px; right: 16px; font-size: 16px; color: rgb(150, 255, 150); }
+
+/* ---- controls cheat sheet ([H]) ---- */
+.help-panel {
+    position: absolute;
+    left: 16px; top: 40%;
+    padding: 12px;
+    background-color: rgba(0, 0, 0, 0.65);
+    border-radius: 8px;
+}
+.help-title { font-size: 20px; color: rgb(255, 220, 80); -unity-font-style: bold; }
+.help-line { font-size: 16px; color: white; }
+
+/* ---- end screen ---- */
+.end-panel {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    background-color: rgba(0, 0, 0, 0.82);
+    align-items: center;
+    justify-content: center;
+}
+.end-title { font-size: 64px; color: white; -unity-font-style: bold; }
+.end-title-win { color: rgb(90, 230, 120); }
+.end-title-lose { color: rgb(255, 80, 80); }
+.end-reason { font-size: 28px; color: white; margin-bottom: 12px; }
+
+.log-title { font-size: 20px; color: rgb(255, 220, 80); margin-top: 8px; }
+.log-list {
+    width: 640px;
+    height: 220px;
+    margin-top: 6px;
+    background-color: rgba(255, 255, 255, 0.06);
+    border-radius: 6px;
+}
+.log-line { font-size: 16px; color: white; padding-left: 8px; -unity-text-align: middle-left; }
+
+.end-button-row { flex-direction: row; margin-top: 20px; }
+.end-button {
+    font-size: 24px;
+    padding: 10px 28px;
+    margin: 0 8px;
+    color: white;
+    background-color: rgb(30, 90, 150);
+    border-radius: 8px;
+    border-width: 0;
+    transition-duration: 0.15s;
+}
+.end-button:hover { background-color: rgb(50, 130, 200); }
+.end-button:active { background-color: rgb(20, 60, 110); }

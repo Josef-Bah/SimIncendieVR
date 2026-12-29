@@ -1,0 +1,62 @@
+/* Flash Flood - main menu style sheet */
+
+.hidden { display: none; }
+
+.menu-root {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+    background-color: rgba(6, 28, 48, 0.55);
+}
+
+.menu-card {
+    width: 520px;
+    padding: 36px 40px;
+    align-items: stretch;
+    background-color: rgba(14, 22, 38, 0.92);
+    border-radius: 18px;
+    border-width: 2px;
+    border-color: rgba(120, 190, 255, 0.35);
+}
+
+.title {
+    font-size: 64px;
+    color: white;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+.title.small { font-size: 40px; margin-bottom: 14px; }
+
+.subtitle {
+    font-size: 20px;
+    color: rgb(120, 200, 255);
+    -unity-text-align: middle-center;
+    margin-bottom: 28px;
+}
+
+.menu-button {
+    height: 54px;
+    margin-top: 12px;
+    font-size: 24px;
+    color: white;
+    background-color: rgba(255, 255, 255, 0.06);
+    border-color: white;
+    border-width: 2px;
+    border-radius: 12px;
+    transition-duration: 0.15s;
+}
+.menu-button:hover { background-color: rgba(120, 190, 255, 0.28); }
+.menu-button:active { background-color: rgba(40, 90, 150, 0.8); }
+
+.menu-button.primary {
+    background-color: rgb(30, 110, 190);
+    border-color: rgb(30, 110, 190);
+}
+.menu-button.primary:hover { background-color: rgb(60, 150, 230); }
+
+.version { font-size: 14px; color: rgba(255, 255, 255, 0.45); -unity-text-align: middle-center; margin-top: 14px; }
+
+.option-row { margin-top: 8px; color: white; }
+.option-row Label { color: white; font-size: 18px; min-width: 190px; }
+.controls-text { font-size: 15px; color: rgba(255, 255, 255, 0.85); white-space: normal; }
+.controls-fold { margin-top: 10px; color: white; }
