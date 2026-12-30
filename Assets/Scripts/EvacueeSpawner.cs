@@ -22,7 +22,7 @@ public class EvacueeSpawner : MonoBehaviour
             GameObject prefab = evacueePrefabs[(count + count / 3) % evacueePrefabs.Length];
             GameObject go = Instantiate(prefab, pos, p.rotation);          // instantiation
             Evacuee ev = go.GetComponent<Evacuee>();
-            ev.frightened = frightenedEvery > 0 && count % frightenedEvery == 1;
+            ev.frightened = count == 1;
             go.name = $"Evacuee_{count + 1}" + (ev.frightened ? " (can't swim)" : "");
             count++;
         }

@@ -41,7 +41,11 @@ public class Evacuee : MonoBehaviour
     RefugeZone[] refuges;
     RefugeZone currentTarget;
     bool announcedPanic;
-    float panicRecoveryAt;
+    bool rescuedWithLifeJacket;
+    float nextPanicRun;
+
+    public bool CanReceiveLifeJacket =>
+        state != State.Safe && state != State.Drowned && !rescuedWithLifeJacket && (frightened || state == State.Panicked);
 
     void Awake()
     {
@@ -50,6 +54,10 @@ public class Evacuee : MonoBehaviour
         anim = GetComponentInChildren<CharacterAnim>();
         sensor = GetComponent<VisionSensor>();
         agent.avoidancePriority = Random.Range(30, 61);          // crowd avoidance: lower number = more important
+        agent.angularSpeed = 720f;
+        agent.acceleration = 18f;
+        agent.autoBraking = true;
+        agent.updateRotation = false;
         if (helpLabel != null) helpLabel.gameObject.SetActive(false);
         agent.speed = baseSpeed;
     }
@@ -98,17 +106,24 @@ public class Evacuee : MonoBehaviour
         float mult = Mathf.Lerp(1f, 0.35f, Mathf.Clamp01(depth / 1.4f));
         agent.speed = (state == State.Waiting ? wanderSpeed : baseSpeed) * mult;
 
-        // 3) panic briefly interrupts evacuation, then the person continues toward safety.
-        if (state == State.Evacuating && frightened && !announcedPanic && depth > panicDepth) EnterPanic();
-        if (state == State.Panicked && Time.time >= panicRecoveryAt) RecoverFromPanic();
+        // 3) frightened person panics downstairs with hands up until given a life jacket
+        if (state == State.Evacuating && frightened && !rescuedWithLifeJacket && depth > panicDepth) EnterPanic();
+        if (state == State.Panicked) PanicRunDownstairs();
 
         // 4) drowning timer
-        if (depth > drownDepth) drownTimer += Time.deltaTime;
+        if (depth > drownDepth && !rescuedWithLifeJacket) drownTimer += Time.deltaTime;
         else drownTimer = Mathf.Max(0f, drownTimer - 2f * Time.deltaTime);
         if (drownTimer >= drownTime) { Drown(); return; }
 
         if (helpLabel != null && helpLabel.gameObject.activeSelf)
             helpLabel.text = $"HELP! {Mathf.CeilToInt(drownTime - drownTimer)}";
+
+        if (agent.enabled && agent.velocity.sqrMagnitude > 0.04f)
+        {
+            Vector3 flatVel = new Vector3(agent.velocity.x, 0f, agent.velocity.z);
+            if (flatVel.sqrMagnitude > 0.01f)
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(flatVel), 720f * Time.deltaTime);
+        }
 
         if (anim != null)
         {
@@ -140,23 +155,59 @@ public class Evacuee : MonoBehaviour
     void EnterPanic()
     {
         state = State.Panicked;
-        panicRecoveryAt = Time.time + 2.5f;
-        if (agent.isOnNavMesh) agent.isStopped = true;
+        if (agent.isOnNavMesh)
+        {
+            agent.isStopped = false;
+            agent.ResetPath();
+        }
+        nextPanicRun = 0f;
         if (helpLabel != null) helpLabel.gameObject.SetActive(true);
         if (!announcedPanic)
         {
             announcedPanic = true;
-            GameManager.Instance.Say("Someone panicked in the flood. Give them a moment to recover.", 5f);
+            GameManager.Instance.Say("Someone is panicking downstairs! Bring them a life jacket!", 5f);
             if (AudioManager.Instance != null) AudioManager.Instance.PlaySplash();
         }
     }
 
-    void RecoverFromPanic()
+    void PanicRunDownstairs()
     {
-        if (state != State.Panicked) return;
+        if (!agent.isOnNavMesh) return;
+        if (Time.time < nextPanicRun && !agent.pathPending && agent.remainingDistance > agent.stoppingDistance + 0.2f) return;
+
+        for (int i = 0; i < 6; i++)
+        {
+            Vector3 random = new Vector3(Random.Range(-11f, 11f), 0f, Random.Range(-6.5f, 4.5f));
+            if (NavMesh.SamplePosition(random, out NavMeshHit hit, 2.5f, NavMesh.AllAreas) && hit.position.y < 1.0f)
+            {
+                agent.SetDestination(hit.position);
+                break;
+            }
+        }
+        nextPanicRun = Time.time + Random.Range(1.5f, 2.8f);
+    }
+
+    public bool GiveLifeJacket()
+    {
+        if (!CanReceiveLifeJacket) return false;
+        rescuedWithLifeJacket = true;
+        frightened = false;
+        drownTimer = 0f;
         state = State.Evacuating;
-        if (agent.isOnNavMesh) agent.isStopped = false;
+        currentTarget = null;
+        if (agent.isOnNavMesh)
+        {
+            agent.isStopped = false;
+            agent.ResetPath();
+        }
         if (helpLabel != null) helpLabel.gameObject.SetActive(false);
+        anim?.SetBool("Panic", false);
+        anim?.Trigger("Rescued");
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayRescue();
+        GameManager.Instance.Log($"{name} received a life jacket and ran upstairs.");
+        GameManager.Instance.Say("Life jacket given! They are heading upstairs!", 4f);
+        ChooseRefuge();
+        return true;
     }
 
     void ChooseRefuge()

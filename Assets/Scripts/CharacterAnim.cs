@@ -39,7 +39,7 @@ public class CharacterAnim : MonoBehaviour
         foreach (AnimatorControllerParameter p in animator.parameters) names.Add(p.name);
     }
 
-    public void SetSpeed(float v) { if (animator != null && names.Contains("Speed")) animator.SetFloat("Speed", v, 0.1f, Time.deltaTime); }
+    public void SetSpeed(float v) { if (animator != null && names.Contains("Speed")) animator.SetFloat("Speed", v, 0.04f, Time.deltaTime); }
 
     public void SetBool(string n, bool v)
     {

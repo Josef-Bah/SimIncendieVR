@@ -60,7 +60,7 @@ public class GameManager : MonoBehaviour
 
         timeLeft -= Time.deltaTime;
         if (!surgeActive && timeLimit - timeLeft >= autoSurgeTime) TriggerSurge();
-        if (timeLeft <= 0f) End(false, "The building was flooded before help arrived.");
+        if (!evacuationSirenScheduled && timeLeft <= 0f) End(false, "The building was flooded before help arrived.");
     }
 
     public void Say(string msg, float seconds)
@@ -149,21 +149,28 @@ public class GameManager : MonoBehaviour
     void CheckWin()
     {
         if (gameOver || totalEvacuees <= 0) return;
-        if (evacuated >= totalEvacuees && playerSafe && !evacuationSirenScheduled)
-        {
-            evacuationSirenScheduled = true;
-            StartCoroutine(PlayEvacuationSirenAfterDelay());
-        }
         if (evacuated + lost < totalEvacuees) return;
 
-        if (playerSafe) End(true, $"Everyone is safe on the high ground ({evacuated}/{totalEvacuees} evacuees).");
+        if (playerSafe)
+        {
+            if (!evacuationSirenScheduled)
+            {
+                evacuationSirenScheduled = true;
+                Say("Everyone is safe on high ground! Fire truck arriving...", 7f);
+                StartCoroutine(PlayEvacuationSirenAfterDelay());
+            }
+        }
         else Say("Everyone else is safe. Now save yourself: climb to the high ground!", 5f);
     }
 
     System.Collections.IEnumerator PlayEvacuationSirenAfterDelay()
     {
         yield return new WaitForSecondsRealtime(7f);
+        if (gameOver) yield break;
         if (AudioManager.Instance != null) AudioManager.Instance.PlayEvacuationSiren();
+        yield return new WaitForSecondsRealtime(1.5f);
+        if (!gameOver && playerSafe)
+            End(true, $"Everyone is safe on the high ground ({evacuated}/{totalEvacuees} evacuees).");
     }
 
     public void DamagePlayer(float amount, string reason = "You drowned.")

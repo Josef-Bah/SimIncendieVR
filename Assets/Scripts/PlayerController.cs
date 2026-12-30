@@ -315,7 +315,10 @@ public class PlayerController : MonoBehaviour
         string prompt = "";
         if (RayHit(out RaycastHit hit))
         {
-            if (hit.collider.GetComponentInParent<Sandbag>() != null && held == null) prompt = "[F] Take a sandbag";
+            Evacuee ev = hit.collider.GetComponentInParent<Evacuee>();
+            if (ev != null && ev.CanReceiveLifeJacket)
+                prompt = (spareLifeJackets > 0 || wearingLifeJacket) ? "[F] Give life jacket" : "Needs a life jacket (check Emergency Locker)";
+            else if (hit.collider.GetComponentInParent<Sandbag>() != null && held == null) prompt = "[F] Take a sandbag";
             else if (hit.collider.GetComponentInParent<LifeJacketPickup>() != null) prompt = "[F] Take and wear a life jacket";
             else if (hit.collider.GetComponentInParent<FlashlightPickup>() != null) prompt = "[F] Take the flashlight";
             else if (hit.collider.GetComponentInParent<AlarmButton>() != null) prompt = "[F] Sound the flood alarm";
@@ -337,6 +340,25 @@ public class PlayerController : MonoBehaviour
     void OnInteract(InputAction.CallbackContext ctx)
     {
         if (GameManager.Instance.gameOver || !RayHit(out RaycastHit hit)) return;
+
+        Evacuee ev = hit.collider.GetComponentInParent<Evacuee>();
+        if (ev != null && ev.CanReceiveLifeJacket)
+        {
+            if (spareLifeJackets > 0)
+            {
+                if (ev.GiveLifeJacket()) spareLifeJackets--;
+            }
+            else if (wearingLifeJacket)
+            {
+                if (ev.GiveLifeJacket())
+                {
+                    wearingLifeJacket = false;
+                    if (wornLifeJacket != null) wornLifeJacket.SetActive(false);
+                }
+            }
+            else GameManager.Instance.Say("Grab a life jacket from the Emergency Locker first!", 3f);
+            return;
+        }
 
         Sandbag bag = hit.collider.GetComponentInParent<Sandbag>();
         AlarmButton btn = hit.collider.GetComponentInParent<AlarmButton>();
