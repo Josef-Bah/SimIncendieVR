@@ -436,13 +436,18 @@ public class PlayerController : MonoBehaviour
 
     public bool EquipFlashlight(FlashlightPickup item)
     {
-        if (flashlight != null)
+        if (flashlight != null && flashlight != item)
         {
             GameManager.Instance.Say("You already have the flashlight.", 3f);
             return false;
         }
         flashlight = item;
         return true;
+    }
+
+    public void RegisterFlashlight(FlashlightPickup item)
+    {
+        if (flashlight == null) flashlight = item;
     }
 
     void OnToggleLifeJacket(InputAction.CallbackContext ctx)

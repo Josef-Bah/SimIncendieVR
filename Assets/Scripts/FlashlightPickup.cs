@@ -10,25 +10,40 @@ public class FlashlightPickup : MonoBehaviour
 
     public bool IsCollected { get; private set; }
     public bool IsOn { get; private set; }
+    public bool IsXrGrabbed { get; private set; }
+
+    XRGrabInteractable grab;
+    Rigidbody rb;
 
     void Awake()
     {
-        var interactable = GetComponent<XRBaseInteractable>();
-        if (interactable != null)
-            interactable.selectEntered.AddListener(OnXrSelect);
+        rb = GetComponent<Rigidbody>();
+        grab = GetComponent<XRGrabInteractable>();
+        if (grab != null)
+        {
+            grab.selectEntered.AddListener(OnXrGrab);
+            grab.selectExited.AddListener(OnXrRelease);
+            grab.activated.AddListener(OnXrActivate);
+        }
     }
 
-    void OnXrSelect(SelectEnterEventArgs _)
+    void OnXrGrab(SelectEnterEventArgs _)
     {
-        if (!IsCollected)
-        {
-            PlayerController player = FindAnyObjectByType<PlayerController>();
-            if (player != null) Collect(player);
-        }
-        else
-        {
-            SetOn(!IsOn);
-        }
+        IsXrGrabbed = true;
+        if (rb != null) { rb.isKinematic = false; rb.useGravity = true; }
+        PlayerController player = FindAnyObjectByType<PlayerController>();
+        if (player != null) player.RegisterFlashlight(this);
+        SetOn(true);
+    }
+
+    void OnXrRelease(SelectExitEventArgs _)
+    {
+        IsXrGrabbed = false;
+    }
+
+    void OnXrActivate(ActivateEventArgs _)
+    {
+        SetOn(!IsOn);
     }
 
     public bool Collect(PlayerController player)
@@ -37,10 +52,11 @@ public class FlashlightPickup : MonoBehaviour
         if (!player.EquipFlashlight(this)) return false;
 
         IsCollected = true;
+        IsXrGrabbed = false;
+        if (grab != null) grab.enabled = false;
+        if (rb != null) { rb.isKinematic = true; rb.useGravity = false; }
         foreach (Collider itemCollider in GetComponentsInChildren<Collider>())
             itemCollider.enabled = false;
-        var interactable = GetComponent<XRBaseInteractable>();
-        if (interactable != null) interactable.enabled = false;
         transform.SetParent(player.handPoint, false);
         transform.localPosition = handPosition;
         transform.localRotation = Quaternion.Euler(handRotation);

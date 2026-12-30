@@ -164,8 +164,6 @@ public static class FloodRescueSceneEnhancer
 
         Transform leftDoor = CreateDoor(root.transform, "Left locker door", -0.60f, red, darkMetal);
         Transform rightDoor = CreateDoor(root.transform, "Right locker door", 0.60f, red, darkMetal);
-        AddXrSimpleInteractable(leftDoor.GetChild(0).gameObject);
-        AddXrSimpleInteractable(rightDoor.GetChild(0).gameObject);
         var locker = root.AddComponent<EmergencyLocker>();
         locker.leftDoor = leftDoor;
         locker.rightDoor = rightDoor;
@@ -204,7 +202,10 @@ public static class FloodRescueSceneEnhancer
         var pickup = flashlight.AddComponent<FlashlightPickup>();
         var flashlightCollider = flashlight.AddComponent<BoxCollider>();
         flashlightCollider.size = new Vector3(0.36f, 0.16f, 0.20f);
-        AddXrSimpleInteractable(flashlight);
+        var flashlightRb = flashlight.AddComponent<Rigidbody>();
+        flashlightRb.isKinematic = true;
+        flashlightRb.useGravity = false;
+        AddXrGrabInteractable(flashlight);
         GameObject beamObject = new GameObject("Flashlight Beam");
         beamObject.transform.SetParent(flashlight.transform, false);
         beamObject.transform.localPosition = new Vector3(0f, 0f, 0.15f);
@@ -229,7 +230,10 @@ public static class FloodRescueSceneEnhancer
                 r.sharedMaterial = jacketMat;
             jacket.AddComponent<LifeJacketPickup>();
             jacket.AddComponent<BoxCollider>().size = new Vector3(0.40f, 0.50f, 0.30f);
-            AddXrSimpleInteractable(jacket);
+            var jacketRb = jacket.AddComponent<Rigidbody>();
+            jacketRb.isKinematic = true;
+            jacketRb.useGravity = false;
+            AddXrGrabInteractable(jacket);
         }
 
         contents.SetActive(false);
@@ -293,17 +297,6 @@ public static class FloodRescueSceneEnhancer
         if (type == null)
         {
             Debug.LogError("[Flood] XRGrabInteractable is missing. Check the XR Interaction Toolkit installation.");
-            return;
-        }
-        if (item.GetComponent(type) == null) item.AddComponent(type);
-    }
-
-    static void AddXrSimpleInteractable(GameObject item)
-    {
-        Type type = Type.GetType("UnityEngine.XR.Interaction.Toolkit.Interactables.XRSimpleInteractable, Unity.XR.Interaction.Toolkit");
-        if (type == null)
-        {
-            Debug.LogError("[Flood] XRSimpleInteractable is missing. Check the XR Interaction Toolkit installation.");
             return;
         }
         if (item.GetComponent(type) == null) item.AddComponent(type);

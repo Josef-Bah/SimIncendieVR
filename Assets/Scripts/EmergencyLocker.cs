@@ -1,6 +1,4 @@
 using UnityEngine;
-using UnityEngine.XR.Interaction.Toolkit;
-using UnityEngine.XR.Interaction.Toolkit.Interactables;
 
 public class EmergencyLocker : MonoBehaviour
 {
@@ -16,7 +14,6 @@ public class EmergencyLocker : MonoBehaviour
     Quaternion rightClosed;
     Quaternion leftOpen;
     Quaternion rightOpen;
-    float lastToggleTime = -1f;
 
     void Awake()
     {
@@ -31,14 +28,6 @@ public class EmergencyLocker : MonoBehaviour
             rightOpen = rightClosed * Quaternion.Euler(0f, openAngle, 0f);
         }
         if (contents != null) contents.SetActive(false);
-
-        foreach (var interactable in GetComponentsInChildren<XRBaseInteractable>(true))
-            interactable.selectEntered.AddListener(OnXrSelect);
-    }
-
-    void OnXrSelect(SelectEnterEventArgs _)
-    {
-        Toggle();
     }
 
     void Update()
@@ -50,8 +39,6 @@ public class EmergencyLocker : MonoBehaviour
 
     public void Toggle()
     {
-        if (Time.unscaledTime - lastToggleTime < 0.2f) return;
-        lastToggleTime = Time.unscaledTime;
         IsOpen = !IsOpen;
         if (contents != null) contents.SetActive(IsOpen);
     }

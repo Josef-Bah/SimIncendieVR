@@ -32,7 +32,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 990738620201682428}
+  - {fileID: 4738465293507246784}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!65 &8790248773442034504
@@ -97,7 +97,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Flood.Runtime::Sandbag
   sealPower: 100
   landingRadius: 0.9
---- !u!1001 &735624938259259927
+--- !u!1001 &5064526931554819371
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -170,8 +170,8 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f41948c4347a0c54f953f8629a7922c3, type: 3}
---- !u!4 &990738620201682428 stripped
+--- !u!4 &4738465293507246784 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: f41948c4347a0c54f953f8629a7922c3, type: 3}
-  m_PrefabInstance: {fileID: 735624938259259927}
+  m_PrefabInstance: {fileID: 5064526931554819371}
   m_PrefabAsset: {fileID: 0}
