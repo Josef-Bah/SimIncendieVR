@@ -5,7 +5,7 @@ using UnityEngine.AI;
 /// <summary>
 /// A person trapped in the flooding building. They wait for the alarm (or leave on their own once the
 /// water reaches their knees), swim slowly through deep water to the nearest reachable high ground and
-/// may panic or drown. A thrown lifebuoy rescues them.
+/// may panic briefly or drown.
 /// </summary>
 [RequireComponent(typeof(NavMeshAgent))]
 public class Evacuee : MonoBehaviour
@@ -13,7 +13,7 @@ public class Evacuee : MonoBehaviour
     public enum State { Waiting, Evacuating, Panicked, Safe, Drowned }
 
     [Header("Behaviour")]
-    public bool frightened;              // can not swim: freezes in deep water until rescued
+    public bool frightened;              // panics briefly in deep water
     public float baseSpeed = 2.2f;
     public float selfRescueDepth = 0.45f;   // water at the knees: leave without waiting for the alarm
     public float swimDepth = 0.9f;
@@ -30,7 +30,6 @@ public class Evacuee : MonoBehaviour
 
     [Header("State (read-only)")]
     public State state = State.Waiting;
-    public bool rescued;
     public float drownTimer;
 
     NavMeshAgent agent;
@@ -42,6 +41,7 @@ public class Evacuee : MonoBehaviour
     RefugeZone[] refuges;
     RefugeZone currentTarget;
     bool announcedPanic;
+    float panicRecoveryAt;
 
     void Awake()
     {
@@ -96,14 +96,14 @@ public class Evacuee : MonoBehaviour
 
         // 2) wading / swimming is slow
         float mult = Mathf.Lerp(1f, 0.35f, Mathf.Clamp01(depth / 1.4f));
-        if (rescued) mult = Mathf.Max(mult, 0.75f);                              // the lifebuoy helps
         agent.speed = (state == State.Waiting ? wanderSpeed : baseSpeed) * mult;
 
-        // 3) panic: the person can not swim and stops moving
-        if (state == State.Evacuating && frightened && !rescued && depth > panicDepth) EnterPanic();
+        // 3) panic briefly interrupts evacuation, then the person continues toward safety.
+        if (state == State.Evacuating && frightened && !announcedPanic && depth > panicDepth) EnterPanic();
+        if (state == State.Panicked && Time.time >= panicRecoveryAt) RecoverFromPanic();
 
         // 4) drowning timer
-        if (!rescued && depth > drownDepth) drownTimer += Time.deltaTime;
+        if (depth > drownDepth) drownTimer += Time.deltaTime;
         else drownTimer = Mathf.Max(0f, drownTimer - 2f * Time.deltaTime);
         if (drownTimer >= drownTime) { Drown(); return; }
 
@@ -118,11 +118,11 @@ public class Evacuee : MonoBehaviour
         }
     }
 
-    /// <summary>The surge terrifies people who can not swim: they freeze until somebody rescues them.</summary>
+    /// <summary>The surge briefly frightens people who cannot swim.</summary>
     public void ForcePanic()
     {
         if (state == State.Waiting && frightened) StartEvacuation();
-        if (state == State.Evacuating && frightened && !rescued) EnterPanic();
+        if (state == State.Evacuating && frightened && !announcedPanic) EnterPanic();
     }
 
     /// <summary>Waiting behaviour: stroll to random walkable points around the starting position.</summary>
@@ -140,32 +140,23 @@ public class Evacuee : MonoBehaviour
     void EnterPanic()
     {
         state = State.Panicked;
+        panicRecoveryAt = Time.time + 2.5f;
         if (agent.isOnNavMesh) agent.isStopped = true;
         if (helpLabel != null) helpLabel.gameObject.SetActive(true);
         if (!announcedPanic)
         {
             announcedPanic = true;
-            GameManager.Instance.Say("Someone froze in panic! Throw them a lifebuoy [RMB] before the water rises!", 5f);
+            GameManager.Instance.Say("Someone panicked in the flood. Give them a moment to recover.", 5f);
             if (AudioManager.Instance != null) AudioManager.Instance.PlaySplash();
         }
     }
 
-    /// <summary>Called by a lifebuoy. Returns true if this person was really helped.</summary>
-    public bool Rescue()
+    void RecoverFromPanic()
     {
-        if (state == State.Safe || state == State.Drowned || rescued) return false;
-        float depth = FloodManager.Instance != null ? FloodManager.Instance.GetDepth(transform.position.y) : 0f;
-        if (depth < 0.4f && state != State.Panicked) return false;       // dry people do not need a lifebuoy
-
-        rescued = true;
-        drownTimer = 0f;
-        if (state == State.Panicked) state = State.Evacuating;     // was already looking for a refuge
-        else StartEvacuation();                                    // was still waiting for the alarm
-        agent.isStopped = false;
+        if (state != State.Panicked) return;
+        state = State.Evacuating;
+        if (agent.isOnNavMesh) agent.isStopped = false;
         if (helpLabel != null) helpLabel.gameObject.SetActive(false);
-        anim?.Trigger("Rescued");
-        GameManager.Instance.OnRescued();
-        return true;
     }
 
     void ChooseRefuge()

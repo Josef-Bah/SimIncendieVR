@@ -25,7 +25,7 @@ public class HUDController : MonoBehaviour
     HudData data = new HudData();
 
     Label timerLabel, evacLabel, objectiveLabel, promptLabel, messageLabel, toolLabel, fpsLabel,
-          waterLabel, lifebuoyLabel, endTitle, endReason;
+          waterLabel, gearLabel, endTitle, endReason;
     ProgressBar healthBar, oxygenBar;
     VisualElement endPanel, underwaterOverlay, helpPanel;
     ListView logList;
@@ -48,7 +48,7 @@ public class HUDController : MonoBehaviour
         toolLabel         = root.Q<Label>("tool-label");
         fpsLabel          = root.Q<Label>("fps-label");
         waterLabel        = root.Q<Label>("water-label");
-        lifebuoyLabel     = root.Q<Label>("lifebuoy-label");
+        gearLabel         = root.Q<Label>("gear-label");
         endTitle          = root.Q<Label>("end-title");
         endReason         = root.Q<Label>("end-reason");
         healthBar         = root.Q<ProgressBar>("health-bar");
@@ -151,9 +151,9 @@ public class HUDController : MonoBehaviour
     public void SetPrompt(string text) { promptLabel.text = text; }
     public void SetTool(string text) { toolLabel.text = text; }
 
-    public void SetLifebuoys(int count, bool wearing)
+    public void SetRescueGear(int spareLifeJackets, bool wearingLifeJacket, bool flashlightOn)
     {
-        lifebuoyLabel.text = wearing ? $"Lifebuoy ON (floating)  spare: {count}" : $"Lifebuoys: {count}";
+        gearLabel.text = $"Life jacket: {(wearingLifeJacket ? "ON" : "off")}  spare: {spareLifeJackets}   Flashlight: {(flashlightOn ? "ON" : "off")}";
     }
 
     public void ShowMessage(string msg, float seconds)

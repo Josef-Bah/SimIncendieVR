@@ -54,10 +54,6 @@ public static class FloodSceneBuilder
         // 2) reusable prefabs
         MakeMaterials();
         GameObject leakPrefab = MakeLeakPrefab();
-        GameObject sandbagPrefab = MakeSandbagPrefab();
-        Mesh torus = MakeTorusMesh();
-        GameObject lifebuoyPrefab = MakeLifebuoyPrefab(torus);
-        GameObject pickupPrefab = MakeLifebuoyPickupPrefab(torus);
 
         // 3) scene
         Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -74,11 +70,9 @@ public static class FloodSceneBuilder
         GameObject surgeBlock = BuildRefuges(out refugeEast, out refugeWest);
         BuildSigns();
 
-        Transform spawnPoints = BuildSpawnPoints();
-        PlayerRig player = BuildPlayer(lifebuoyPrefab, torus);
-        BuildEmergencySandbagCase(sandbagPrefab);
+        BuildSpawnPoints();
+        BuildPlayer();
         BuildAlarm();
-        BuildLifebuoyPickups(pickupPrefab);
         GameObject wallBurst = (GameObject)PrefabUtility.InstantiatePrefab(leakPrefab);
         wallBurst.name = "Burst Pipe - West Wall";
         wallBurst.transform.position = new Vector3(-14.96f, 1.45f, -1f);
@@ -90,6 +84,7 @@ public static class FloodSceneBuilder
         ConfigureBurstPipeSource(floorBurst, false);
 
         BuildManagers(water, surgeBlock, sun, evacuees);
+        FloodRescueSceneEnhancer.ApplyToCurrentScene();
         BuildUI();
 
         // 4) NavMesh
@@ -544,18 +539,18 @@ public static class FloodSceneBuilder
             foreach (float x in colsX)
             {
                 Prop(Mathf.Abs(x) > 3f ? "Desk2" : "Desk1", new Vector3(x, 0f, z), 90f);
-                Prop("PC", new Vector3(x, 0.94f, z + 0.05f), 0f, null, false, 0, 0, false);
-                Prop("OfficeChair", new Vector3(x, 0f, z - 0.95f), 0f, null, true, 8f, 1.4f);
+                Prop("PC", new Vector3(x, 0.94f, z + 0.05f), 90f, null, false, 0, 0, false);
+                Prop("OfficeChair", new Vector3(x, 0f, z - 0.95f), -90f, null, true, 8f, 1.4f);
             }
         foreach (float x in new[] { -3.5f, 3.5f })
         {
-            Prop("Printer", new Vector3(x, 0f, -7.3f), 180f);
+            Prop("Printer", new Vector3(x, 0f, -7.3f), -90f);
             Prop("TrashCan", new Vector3(x + 1.2f, 0f, -7.4f), 0f, null, true, 2f, 1.8f);
         }
         Prop("PlantBox", new Vector3(-7.2f, 0f, 3.8f), 0f);
         Prop("PlantBox", new Vector3(7.2f, 0f, 3.8f), 0f);
         Prop("DeskPlant", new Vector3(-5.25f, 0.94f, 2.9f), 0f, null, false, 0, 0, false);
-        Prop("Clock", new Vector3(0f, 2.6f, HalfZ - 0.06f), 0f, null, false, 0, 0, false);
+        Prop("Clock", new Vector3(0f, 2.6f, HalfZ - 0.06f), 90f, null, false, 0, 0, false);
 
         // hanging lights and fans in the double-height hall
         foreach (float x in new[] { -4.5f, 0f, 4.5f })
@@ -567,34 +562,34 @@ public static class FloodSceneBuilder
         Prop("CeilingFan", new Vector3(2.2f, WallH, -5f), 0f, null, false, 0, 0, false, true);
 
         // ---- west, under the mezzanine: kitchenette + meeting table
-        Prop("KitchenModule", new Vector3(-14.55f, 0f, -4.4f), 90f);
-        Prop("WaterDispenser", new Vector3(-14.6f, 0f, -0.4f), 90f);
-        Prop("Microwave", new Vector3(-14.6f, 1.05f, -3f), 90f, null, false, 0, 0, false);
+        Prop("KitchenModule", new Vector3(-14.55f, 0f, -4.4f), 0f);
+        Prop("WaterDispenser", new Vector3(-14.6f, 0f, -0.4f), 0f);
+        Prop("Microwave", new Vector3(-14.6f, 1.05f, -3f), 0f, null, false, 0, 0, false);
         Prop("CoffePot", new Vector3(-14.6f, 1.05f, -5.2f), 0f, null, false, 0, 0, false);
-        Prop("VendingMachine", new Vector3(-14.1f, 0f, 2.3f), 90f);
+        Prop("VendingMachine", new Vector3(-14.1f, 0f, 2.3f), 0f);
         Prop("ConferenceTable", new Vector3(-10.8f, 0f, -3.2f), 90f);
         foreach (float x in new[] { -11.7f, -10.8f, -9.9f })
         {
-            Prop("OfficeChair", new Vector3(x, 0f, -2.15f), 180f, null, true, 8f, 1.4f);
-            Prop("OfficeChair", new Vector3(x, 0f, -4.25f), 0f, null, true, 8f, 1.4f);
+            Prop("OfficeChair", new Vector3(x, 0f, -2.15f), 90f, null, true, 8f, 1.4f);
+            Prop("OfficeChair", new Vector3(x, 0f, -4.25f), -90f, null, true, 8f, 1.4f);
         }
         Prop("Projector", new Vector3(-10.8f, 0.94f, -3.2f), 0f, null, false, 0, 0, false);
-        Prop("Shelves3", new Vector3(-14.6f, 0f, 5.2f), 90f);
+        Prop("Shelves3", new Vector3(-14.6f, 0f, 5.2f), 0f);
         Prop("Fatboy", new Vector3(-10.8f, 0f, 3.9f), 20f, null, true, 6f, 2.2f);
         Prop("Fatboy", new Vector3(-8.7f, 0f, 6.3f), -30f, null, true, 6f, 2.2f);
         Prop("Plant1", new Vector3(-8.2f, 0f, -7.2f), 0f, null, true, 1.5f, 1.8f);
         Prop("TrashCan", new Vector3(-13.5f, 0f, 0.6f), 0f, null, true, 2f, 1.8f);
 
         // ---- east, under the mezzanine: lounge
-        Prop("Sofa3", new Vector3(14.3f, 0f, -2.6f), 90f);
+        Prop("Sofa3", new Vector3(14.3f, 0f, -2.6f), 180f);
         Prop("CoffeTable", new Vector3(12.3f, 0f, -2.6f), 90f);
-        Prop("LoungeChair", new Vector3(11.8f, 0f, -0.2f), 180f, null, true, 6f, 1.8f);
-        Prop("LoungeChair", new Vector3(11.8f, 0f, -5.0f), 0f, null, true, 6f, 1.8f);
+        Prop("LoungeChair", new Vector3(11.8f, 0f, -0.2f), 90f, null, true, 6f, 1.8f);
+        Prop("LoungeChair", new Vector3(11.8f, 0f, -5.0f), -90f, null, true, 6f, 1.8f);
         Prop("Mug", new Vector3(12.3f, 0.59f, -2.3f), 0f, null, false, 0, 0, false);
-        Prop("VendingMachine", new Vector3(14.1f, 0f, 3.2f), -90f);
-        Prop("Printer", new Vector3(9f, 0f, -7.2f), 180f);
-        Prop("Shelves1", new Vector3(14.7f, 0f, 6.3f), -90f);
-        Prop("Shelves2", new Vector3(14.7f, 0f, 1.2f), -90f);
+        Prop("VendingMachine", new Vector3(14.1f, 0f, 3.2f), 180f);
+        Prop("Printer", new Vector3(9f, 0f, -7.2f), -90f);
+        Prop("Shelves1", new Vector3(14.7f, 0f, 6.3f), 180f);
+        Prop("Shelves2", new Vector3(14.7f, 0f, 1.2f), 180f);
         Prop("Plant2", new Vector3(8.2f, 0f, 5.2f), 0f, null, true, 1.5f, 1.8f);
         Prop("TrashCan", new Vector3(13.4f, 0f, 5.2f), 0f, null, true, 2f, 1.8f);
         foreach (Vector3 p in new[] { new Vector3(10f, 0f, 3f), new Vector3(11.8f, 0f, 5f), new Vector3(8.8f, 0f, 1.6f) })
@@ -757,7 +752,7 @@ public static class FloodSceneBuilder
 
     struct PlayerRig { public GameObject player; public Transform cam; public Transform hand; }
 
-    static PlayerRig BuildPlayer(GameObject lifebuoyPrefab, Mesh torus)
+    static PlayerRig BuildPlayer()
     {
         var p = new GameObject("Player");
         p.tag = "Player";
@@ -788,19 +783,11 @@ public static class FloodSceneBuilder
         hand.SetParent(camGo.transform, false);
         hand.localPosition = new Vector3(0.35f, -0.35f, 0.7f);
 
-        // visible lifebuoy when worn
-        GameObject ring = BuildRing(torus, "WornLifebuoy");
-        ring.transform.SetParent(p.transform, false);
-        ring.transform.localPosition = new Vector3(0f, 1.0f, 0f);
-        ring.transform.localScale = Vector3.one * 1.5f;
-
         var pc = p.AddComponent<PlayerController>();
         pc.actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>("Assets/FloodControls.inputactions");
         if (pc.actions == null) Debug.LogError("[Flood] Assets/FloodControls.inputactions is missing.");
         pc.cameraTransform = camGo.transform;
         pc.handPoint = hand;
-        pc.lifebuoyPrefab = lifebuoyPrefab;
-        pc.wornRing = ring;
         return new PlayerRig { player = p, cam = camGo.transform, hand = hand };
     }
 

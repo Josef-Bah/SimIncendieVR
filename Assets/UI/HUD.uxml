@@ -15,7 +15,7 @@
             <ui:VisualElement picking-mode="Ignore" class="right-column">
                 <ui:Label name="evac-label" text="Safe: 0/0" class="evac-label" />
                 <ui:Label name="water-label" text="Water: 0.00 m" class="water-label" />
-                <ui:Label name="lifebuoy-label" text="Lifebuoys: 0" class="lifebuoy-label" />
+                <ui:Label name="gear-label" text="Life jacket: off   Flashlight: off" class="gear-label" />
             </ui:VisualElement>
         </ui:VisualElement>
 
@@ -29,9 +29,9 @@
         <ui:VisualElement name="help-panel" picking-mode="Ignore" class="help-panel">
             <ui:Label text="CONTROLS" picking-mode="Ignore" class="help-title" />
             <ui:Label text="WASD / ZQSD move   Shift run   Space jump / swim up   Ctrl dive" picking-mode="Ignore" class="help-line" />
-            <ui:Label text="[E] interact / take a sandbag from the emergency case" picking-mode="Ignore" class="help-line" />
+            <ui:Label text="[E] open the emergency locker / take equipment or sandbags" picking-mode="Ignore" class="help-line" />
             <ui:Label text="[LMB] place or throw sandbag at a burst pipe   [G] drop" picking-mode="Ignore" class="help-line" />
-            <ui:Label text="[RMB] throw lifebuoy to a swimmer   [F] wear lifebuoy" picking-mode="Ignore" class="help-line" />
+            <ui:Label text="[E] take a life jacket or flashlight   [F] toggle flashlight   [RMB] wear/remove life jacket" picking-mode="Ignore" class="help-line" />
             <ui:Label text="[M] mute   [R] restart   [Esc] menu   [H] hide this" picking-mode="Ignore" class="help-line" />
         </ui:VisualElement>
 

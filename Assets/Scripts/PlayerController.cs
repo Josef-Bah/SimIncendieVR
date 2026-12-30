@@ -32,12 +32,11 @@ public class PlayerController : MonoBehaviour
     public float oxygenRecover = 30f;
     public float drownDamage = 14f;
 
-    [Header("Lifebuoy")]
-    public GameObject lifebuoyPrefab;
-    public GameObject wornRing;             // visual ring around the body
-    public float lifebuoyThrowSpeed = 16f;
-    public int lifebuoys;
-    public bool wearingLifebuoy;
+    [Header("Rescue equipment")]
+    public GameObject lifeJacketModel;
+    public float lifeJacketScale = 0.65f;
+    public bool wearingLifeJacket;
+    public int spareLifeJackets;
 
     [Header("State (read-only)")]
     public float oxygen = 100f;
@@ -50,13 +49,16 @@ public class PlayerController : MonoBehaviour
     CharacterController xrCharacterController;
     ContinuousMoveProvider xrMoveProvider;
     float xrWalkMoveSpeed;
+    float xrVerticalVelocity;
     float pitch;
     Sandbag held;
     bool jumpRequested;
 
     // input actions
     InputActionMap map;
-    InputAction move, look, jump, sprint, dive, fire, interact, throwBuoy, wearBuoy, dropTool, help, restart, mute, menu;
+    InputAction move, look, jump, sprint, dive, fire, interact, toggleLifeJacket, toggleFlashlight, dropTool, help, restart, mute, menu;
+    GameObject wornLifeJacket;
+    FlashlightPickup flashlight;
 
     void Awake()
     {
@@ -73,8 +75,8 @@ public class PlayerController : MonoBehaviour
         dive = map.FindAction("Dive", true);
         fire = map.FindAction("Fire", true);
         interact = map.FindAction("Interact", true);
-        throwBuoy = map.FindAction("ThrowLifebuoy", true);
-        wearBuoy = map.FindAction("WearLifebuoy", true);
+        toggleLifeJacket = map.FindAction("ToggleLifeJacket", true);
+        toggleFlashlight = map.FindAction("ToggleFlashlight", true);
         dropTool = map.FindAction("DropTool", true);
         help = map.FindAction("ToggleHelp", true);
         restart = map.FindAction("Restart", true);
@@ -87,8 +89,8 @@ public class PlayerController : MonoBehaviour
         map.Enable();
         jump.performed += OnJump;
         interact.performed += OnInteract;
-        throwBuoy.performed += OnThrowBuoy;
-        wearBuoy.performed += OnWearBuoy;
+        toggleLifeJacket.performed += OnToggleLifeJacket;
+        toggleFlashlight.performed += OnToggleFlashlight;
         dropTool.performed += OnDropTool;
         help.performed += OnHelp;
         restart.performed += OnRestart;
@@ -100,8 +102,8 @@ public class PlayerController : MonoBehaviour
     {
         jump.performed -= OnJump;
         interact.performed -= OnInteract;
-        throwBuoy.performed -= OnThrowBuoy;
-        wearBuoy.performed -= OnWearBuoy;
+        toggleLifeJacket.performed -= OnToggleLifeJacket;
+        toggleFlashlight.performed -= OnToggleFlashlight;
         dropTool.performed -= OnDropTool;
         help.performed -= OnHelp;
         restart.performed -= OnRestart;
@@ -116,7 +118,6 @@ public class PlayerController : MonoBehaviour
         oxygen = maxOxygen;
         mouseSensitivity = PlayerPrefs.GetFloat("mouseSensitivity", mouseSensitivity);   // set in the Options menu
         if (!xrMode) Cursor.lockState = CursorLockMode.Locked;
-        if (wornRing != null) wornRing.SetActive(false);
     }
 
     // ---------------------------------------------------------------- Update: look, prompts, oxygen
@@ -187,7 +188,35 @@ public class PlayerController : MonoBehaviour
                 depth = FloodManager.Instance != null ? FloodManager.Instance.GetDepth(xrFeetY) : 0f;
                 swimming = depth > swimDepth;
                 grounded = xrCharacterController.isGrounded;
+
+                float surface = FloodManager.Instance != null ? FloodManager.Instance.waterY + 0.18f : 0f;
+                float headY = cameraTransform != null ? cameraTransform.position.y : xrFeetY + 1.6f;
+
+                if (wearingLifeJacket && FloodManager.Instance != null && headY < surface)
+                {
+                    xrVerticalVelocity = 0f;
+                    float riseSpeed = Mathf.Clamp((surface - headY) * 2.5f, 0.35f, 1.6f);
+                    xrCharacterController.Move(Vector3.up * riseSpeed * Time.fixedDeltaTime);
+                }
+                else if (swimming && FloodManager.Instance != null)
+                {
+                    float vy;
+                    if (jump.IsPressed()) vy = 2.5f;
+                    else if (dive.IsPressed()) vy = -2.5f;
+                    else vy = -0.6f;
+                    if (headY > surface && vy > 0f) vy = Mathf.Min(vy, (surface - headY) * 3f);
+                    xrVerticalVelocity = vy;
+                    xrCharacterController.Move(Vector3.up * vy * Time.fixedDeltaTime);
+                }
+                else
+                {
+                    if (grounded && xrVerticalVelocity < 0f) xrVerticalVelocity = -2f;
+                    if (jumpRequested && grounded) xrVerticalVelocity = jumpSpeed;
+                    xrVerticalVelocity += Physics.gravity.y * Time.fixedDeltaTime;
+                    xrCharacterController.Move(Vector3.up * xrVerticalVelocity * Time.fixedDeltaTime);
+                }
             }
+            else if (wearingLifeJacket) ApplyLifeJacketBuoyancy();
             jumpRequested = false;
             return;
         }
@@ -211,16 +240,17 @@ public class PlayerController : MonoBehaviour
 
         if (swimming)
         {
-            speed = swimSpeed + (wearingLifebuoy ? 0.5f : 0f);
+            speed = swimSpeed + (wearingLifeJacket ? 0.5f : 0f);
             float headY = cameraTransform.position.y;
             float surface = FloodManager.Instance.waterY + 0.15f;
             float vy;
 
-            if (jump.IsPressed()) vy = 2.5f;                                         // swim up
-            else if (dive.IsPressed() && !wearingLifebuoy) vy = -2.5f;               // dive
-            else vy = wearingLifebuoy ? Mathf.Clamp((surface - headY) * 3f, -2f, 2f) : -0.6f;   // ring floats, otherwise slowly sinks
+            if (wearingLifeJacket) vy = Mathf.Clamp((surface - headY) * 3f, -2f, 2f);
+            else if (jump.IsPressed()) vy = 2.5f;                                    // swim up
+            else if (dive.IsPressed()) vy = -2.5f;                                  // dive
+            else vy = -0.6f;                                                        // slowly sinks
 
-            if (headY > surface && vy > 0f) vy = Mathf.Min(vy, (surface - headY) * 3f);       // can not fly out of the water
+            if (headY > surface && vy > 0f) vy = Mathf.Min(vy, (surface - headY) * 3f); // stay near the surface
             rb.AddForce(Vector3.up * (vy - rb.linearVelocity.y), ForceMode.VelocityChange);
         }
         else
@@ -243,10 +273,24 @@ public class PlayerController : MonoBehaviour
         rb.AddForce(delta, ForceMode.VelocityChange);
     }
 
+    void ApplyLifeJacketBuoyancy()
+    {
+        if (!wearingLifeJacket || FloodManager.Instance == null || cameraTransform == null) return;
+        float surface = FloodManager.Instance.waterY + 0.18f;
+        float headY = cameraTransform.position.y;
+        if (headY >= surface) return;
+
+        float riseSpeed = Mathf.Clamp((surface - headY) * 2.5f, 0.35f, 1.6f);
+        if (xrCharacterController != null)
+            xrCharacterController.Move(Vector3.up * riseSpeed * Time.fixedDeltaTime);
+        else if (rb != null && !rb.isKinematic)
+            rb.AddForce(Vector3.up * riseSpeed, ForceMode.Acceleration);
+    }
+
     void UpdateOxygen()
     {
         bool headUnder = FloodManager.Instance != null && FloodManager.Instance.IsUnderwater(cameraTransform.position);
-        if (headUnder && !wearingLifebuoy)
+        if (headUnder)
         {
             oxygen -= oxygenDrain * Time.deltaTime;
             if (oxygen <= 0f)
@@ -271,16 +315,22 @@ public class PlayerController : MonoBehaviour
         string prompt = "";
         if (RayHit(out RaycastHit hit))
         {
-            if (hit.collider.GetComponentInParent<Sandbag>() != null && held == null) prompt = "[E] Take a sandbag";
-            else if (hit.collider.GetComponentInParent<AlarmButton>() != null) prompt = "[E] Sound the flood alarm";
-            else if (hit.collider.GetComponentInParent<LifebuoyPickup>() != null) prompt = "[E] Take the lifebuoy";
+            if (hit.collider.GetComponentInParent<Sandbag>() != null && held == null) prompt = "[F] Take a sandbag";
+            else if (hit.collider.GetComponentInParent<LifeJacketPickup>() != null) prompt = "[F] Take and wear a life jacket";
+            else if (hit.collider.GetComponentInParent<FlashlightPickup>() != null) prompt = "[F] Take the flashlight";
+            else if (hit.collider.GetComponentInParent<AlarmButton>() != null) prompt = "[F] Sound the flood alarm";
+            else
+            {
+                EmergencyLocker locker = hit.collider.GetComponentInParent<EmergencyLocker>();
+                if (locker != null) prompt = locker.IsOpen ? "[F] Close emergency locker" : "[F] Open emergency locker";
+            }
         }
 
         if (HUDController.Instance != null)
         {
             HUDController.Instance.SetPrompt(prompt);
             HUDController.Instance.SetTool(held != null ? "Sandbag   [LMB] place/throw at a burst pipe   [G] drop" : "");
-            HUDController.Instance.SetLifebuoys(lifebuoys, wearingLifebuoy);
+            HUDController.Instance.SetRescueGear(spareLifeJackets, wearingLifeJacket, flashlight != null && flashlight.IsOn);
         }
     }
 
@@ -290,11 +340,15 @@ public class PlayerController : MonoBehaviour
 
         Sandbag bag = hit.collider.GetComponentInParent<Sandbag>();
         AlarmButton btn = hit.collider.GetComponentInParent<AlarmButton>();
-        LifebuoyPickup ring = hit.collider.GetComponentInParent<LifebuoyPickup>();
+        EmergencyLocker locker = hit.collider.GetComponentInParent<EmergencyLocker>();
+        LifeJacketPickup jacket = hit.collider.GetComponentInParent<LifeJacketPickup>();
+        FlashlightPickup light = hit.collider.GetComponentInParent<FlashlightPickup>();
 
         if (bag != null && held == null) { bag.PickUp(handPoint); held = bag; }
+        else if (jacket != null) jacket.Collect(this);
+        else if (light != null) light.Collect(this);
         else if (btn != null) btn.Press();
-        else if (ring != null) ring.Collect(this);
+        else if (locker != null) locker.Toggle();
     }
 
     void OnJump(InputAction.CallbackContext ctx) { jumpRequested = true; }
@@ -306,54 +360,90 @@ public class PlayerController : MonoBehaviour
         held = null;
     }
 
-    // ---------------------------------------------------------------- lifebuoys
-
-    public void AddLifebuoy(int n)
+    public bool AcquireLifeJacket()
     {
-        lifebuoys += n;
-        GameManager.Instance.Say("Lifebuoy: [RMB] throw to someone in the water, [F] put it on yourself.", 4f);
-    }
-
-    // [F]: put the lifebuoy on (you float and can not drown) or take it off
-    void OnWearBuoy(InputAction.CallbackContext ctx)
-    {
-        if (GameManager.Instance.gameOver) return;
-        if (wearingLifebuoy) { wearingLifebuoy = false; lifebuoys++; }
-        else if (lifebuoys > 0) { wearingLifebuoy = true; lifebuoys--; }
-        if (wornRing != null) wornRing.SetActive(wearingLifebuoy);
-    }
-
-    // [RMB]: throw it
-    void OnThrowBuoy(InputAction.CallbackContext ctx)
-    {
-        if (GameManager.Instance.gameOver || lifebuoys <= 0 || lifebuoyPrefab == null) return;
-        ThrowLifebuoy();
-    }
-
-    void ThrowLifebuoy()
-    {
-        Vector3 origin = cameraTransform.position + cameraTransform.forward * 0.8f;
-        Vector3 dir = cameraTransform.forward;
-
-        // soft aim assist: if somebody who needs help is in front of you, aim at their chest
-        RaycastHit[] hits = Physics.SphereCastAll(cameraTransform.position, 1.2f, cameraTransform.forward, 14f, ~0, QueryTriggerInteraction.Ignore);
-        float bestDist = float.MaxValue;
-        foreach (RaycastHit h in hits)
+        if (lifeJacketModel == null)
         {
-            Evacuee ev = h.collider.GetComponentInParent<Evacuee>();
-            if (ev == null || ev.state == Evacuee.State.Safe || ev.state == Evacuee.State.Drowned) continue;
-            if (h.distance < bestDist)
-            {
-                bestDist = h.distance;
-                dir = (ev.transform.position + Vector3.up * 0.9f - origin).normalized;
-            }
+            Debug.LogError("[PlayerController] No imported life-jacket model is assigned.");
+            return false;
         }
 
-        GameObject buoy = Instantiate(lifebuoyPrefab, origin, Quaternion.LookRotation(dir));       // instantiation
-        Collider bc = buoy.GetComponent<Collider>();
-        if (bc != null) foreach (Collider c in GetComponentsInChildren<Collider>()) Physics.IgnoreCollision(bc, c);
-        buoy.GetComponent<Rigidbody>().AddForce((dir + Vector3.up * 0.1f) * lifebuoyThrowSpeed, ForceMode.VelocityChange);
-        lifebuoys--;
+        if (wearingLifeJacket)
+        {
+            spareLifeJackets++;
+            GameManager.Instance.Say("Spare life jacket collected. Right-click to change your worn jacket.", 4f);
+            return true;
+        }
+
+        if (wornLifeJacket == null)
+        {
+            Transform bodyParent = cameraTransform != null ? cameraTransform : transform;
+            wornLifeJacket = new GameObject("Worn Life Jacket");
+            wornLifeJacket.transform.SetParent(bodyParent, false);
+            wornLifeJacket.transform.localPosition = new Vector3(0f, -0.48f, 0f);
+            wornLifeJacket.transform.localRotation = Quaternion.identity;
+
+            GameObject visual = Instantiate(lifeJacketModel, wornLifeJacket.transform);
+            visual.transform.localPosition = Vector3.zero;
+            visual.transform.localRotation = Quaternion.identity;
+            foreach (Collider itemCollider in visual.GetComponentsInChildren<Collider>())
+                itemCollider.enabled = false;
+
+            Renderer[] renderers = visual.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length > 0)
+            {
+                Bounds b = renderers[0].bounds;
+                for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+                float maxDim = Mathf.Max(b.size.x, Mathf.Max(b.size.y, b.size.z));
+                if (maxDim > 0.001f)
+                {
+                    float fit = (0.42f * lifeJacketScale) / maxDim;
+                    visual.transform.localScale *= fit;
+                    b = renderers[0].bounds;
+                    for (int i = 1; i < renderers.Length; i++) b.Encapsulate(renderers[i].bounds);
+                    visual.transform.localPosition -= wornLifeJacket.transform.InverseTransformPoint(b.center);
+                }
+            }
+        }
+        else wornLifeJacket.SetActive(true);
+
+        wearingLifeJacket = true;
+        GameManager.Instance.Say("Life jacket equipped. It will help keep your head above the flood.", 4f);
+        return true;
+    }
+
+    public bool EquipFlashlight(FlashlightPickup item)
+    {
+        if (flashlight != null)
+        {
+            GameManager.Instance.Say("You already have the flashlight.", 3f);
+            return false;
+        }
+        flashlight = item;
+        return true;
+    }
+
+    void OnToggleLifeJacket(InputAction.CallbackContext ctx)
+    {
+        if (GameManager.Instance.gameOver) return;
+        if (wearingLifeJacket)
+        {
+            wearingLifeJacket = false;
+            spareLifeJackets++;
+            if (wornLifeJacket != null) wornLifeJacket.SetActive(false);
+        }
+        else if (spareLifeJackets > 0 && wornLifeJacket != null)
+        {
+            wearingLifeJacket = true;
+            spareLifeJackets--;
+            wornLifeJacket.SetActive(true);
+        }
+    }
+
+    void OnToggleFlashlight(InputAction.CallbackContext ctx)
+    {
+        if (GameManager.Instance.gameOver || flashlight == null) return;
+        flashlight.SetOn(!flashlight.IsOn);
     }
 
     // ---------------------------------------------------------------- game keys

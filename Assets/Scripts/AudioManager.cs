@@ -6,6 +6,7 @@ public class AudioManager : MonoBehaviour
 
     [Header("Leave empty = generated placeholder")]
     public AudioClip alarmClip, pickupClip, surgeClip, plugClip, splashClip, rescueClip, winClip, loseClip, waterLoopClip;
+    public AudioClip evacuationSirenClip;
 
     AudioSource alarmSource, sfxSource, waterSource;
 
@@ -51,6 +52,15 @@ public class AudioManager : MonoBehaviour
     public void PlayRescue()  { sfxSource.PlayOneShot(rescueClip); }
     public void PlayWin()     { sfxSource.PlayOneShot(winClip); }
     public void PlayLose()    { sfxSource.PlayOneShot(loseClip); }
+    public void PlayEvacuationSiren()
+    {
+        if (evacuationSirenClip == null)
+        {
+            Debug.LogError("[AudioManager] The evacuation firetruck siren clip is not assigned.");
+            return;
+        }
+        sfxSource.PlayOneShot(evacuationSirenClip);
+    }
 
     AudioClip MakeTone(float freq, float seconds)
     {

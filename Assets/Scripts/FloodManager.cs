@@ -34,6 +34,7 @@ public class FloodManager : MonoBehaviour
     FogMode oldFogMode;
     float oldFogDensity;
     int sealedLeaks;
+    bool floodStarted;
 
     public void RegisterLeakSealed() { sealedLeaks++; }
 
@@ -44,7 +45,13 @@ public class FloodManager : MonoBehaviour
         if (waterVolume != null)
         {
             Renderer r = waterVolume.GetComponent<Renderer>();
-            if (r != null) waterMat = r.material;
+            if (r != null)
+            {
+                waterMat = r.material;
+                waterMat.SetFloat("_Cull", 2f);
+                waterMat.SetFloat("_ReceiveShadows", 0f);
+                waterMat.EnableKeyword("_RECEIVE_SHADOWS_OFF");
+            }
         }
         fogWasOn = RenderSettings.fog;
         oldFogColor = RenderSettings.fogColor;
@@ -61,6 +68,11 @@ public class FloodManager : MonoBehaviour
         currentRise = 0f;
         if (elapsed >= startDelay)
         {
+            if (!floodStarted)
+            {
+                floodStarted = true;
+                if (GameManager.Instance != null) GameManager.Instance.OnFloodStarted();
+            }
             currentRise = baseRise;
             foreach (FloodLeak leak in FloodLeak.All) currentRise += risePerLeak * leak.Strength;
             currentRise -= drainPerSealedLeak * sealedLeaks;

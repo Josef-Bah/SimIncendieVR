@@ -55,7 +55,9 @@ public static class FloodEditorUtil
         m.SetFloat("_SrcBlendAlpha", (float)UnityEngine.Rendering.BlendMode.One);
         m.SetFloat("_DstBlendAlpha", (float)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
         m.SetFloat("_ZWrite", 0f);
-        m.SetFloat("_Cull", 0f);                // visible from inside too
+        m.SetFloat("_Cull", 2f);                // back-face cull avoids double-sided overlap
+        m.SetFloat("_ReceiveShadows", 0f);
+        m.EnableKeyword("_RECEIVE_SHADOWS_OFF");
         m.SetOverrideTag("RenderType", "Transparent");
         m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         m.SetShaderPassEnabled("ShadowCaster", false);

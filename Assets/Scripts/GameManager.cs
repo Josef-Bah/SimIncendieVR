@@ -14,6 +14,7 @@ public class GameManager : MonoBehaviour
     public GameObject surgeBlock;
     public Light mainLight;
     public Light[] interiorLights;
+    public GameObject[] emergencyGuides;
 
     [Header("State (read-only)")]
     public float timeLeft;
@@ -26,12 +27,12 @@ public class GameManager : MonoBehaviour
     public int totalEvacuees;
     public int evacuated;
     public int lost;
-    public int rescues;
 
     /// <summary>Mission log shown in the end screen (a ListView in the HUD).</summary>
     public readonly System.Collections.Generic.List<string> eventLog = new System.Collections.Generic.List<string>();
 
     string drownReason = "You drowned.";
+    bool evacuationSirenScheduled;
 
     void Awake()
     {
@@ -94,17 +95,29 @@ public class GameManager : MonoBehaviour
     {
         if (gameOver || surgeActive) return;
         surgeActive = true;
-        Log("Surge! Power cut, debris blocks the west stairs.");
+        Log("Surge! Debris blocks the west stairs.");
         if (surgeBlock != null) surgeBlock.SetActive(true);
-        if (mainLight != null) mainLight.intensity *= 0.35f;      // "power cut"
-        if (interiorLights != null)
-            foreach (Light l in interiorLights) if (l != null) l.intensity *= 0.3f;
-        RenderSettings.ambientIntensity *= 0.5f;
         if (AudioManager.Instance != null) AudioManager.Instance.PlaySurge();
-        Say("Power cut! A surge brought debris down on the west stairs.", 5f);
+        Say("A surge brought debris down on the west stairs.", 5f);
 
-        // people who can not swim freeze in terror and need a lifebuoy
+        // People who cannot swim pause briefly to recover from the shock.
         foreach (Evacuee ev in FindObjectsByType<Evacuee>()) ev.ForcePanic();
+    }
+
+    public void OnFloodStarted()
+    {
+        if (interiorLights != null)
+            foreach (Light light in interiorLights)
+                if (light != null) light.enabled = false;
+
+        RenderSettings.ambientIntensity = 0.12f;
+        RenderSettings.ambientLight = new Color(0.12f, 0.14f, 0.17f);
+
+        if (emergencyGuides != null)
+            foreach (GameObject guide in emergencyGuides)
+                if (guide != null) guide.SetActive(true);
+
+        Log("Flood entered the building. Interior power failed; emergency stair guides activated.");
     }
 
     public void OnEvacuated()
@@ -119,15 +132,8 @@ public class GameManager : MonoBehaviour
         lost++;
         Log("Someone drowned.");
         if (AudioManager.Instance != null) AudioManager.Instance.PlayLose();
-        if (lost > allowedLosses) End(false, "Someone drowned. Throw lifebuoys faster!");
+        if (lost > allowedLosses) End(false, "Someone drowned before reaching the high ground.");
         else CheckWin();
-    }
-
-    public void OnRescued()
-    {
-        rescues++;
-        Log("Lifebuoy rescue!");
-        if (AudioManager.Instance != null) AudioManager.Instance.PlayRescue();
     }
 
     public void SetPlayerSafe(bool safe)
@@ -143,10 +149,21 @@ public class GameManager : MonoBehaviour
     void CheckWin()
     {
         if (gameOver || totalEvacuees <= 0) return;
+        if (evacuated >= totalEvacuees && playerSafe && !evacuationSirenScheduled)
+        {
+            evacuationSirenScheduled = true;
+            StartCoroutine(PlayEvacuationSirenAfterDelay());
+        }
         if (evacuated + lost < totalEvacuees) return;
 
-        if (playerSafe) End(true, $"Everyone is safe on high ground ({rescues} rescued with lifebuoys).");
+        if (playerSafe) End(true, $"Everyone is safe on the high ground ({evacuated}/{totalEvacuees} evacuees).");
         else Say("Everyone else is safe. Now save yourself: climb to the high ground!", 5f);
+    }
+
+    System.Collections.IEnumerator PlayEvacuationSirenAfterDelay()
+    {
+        yield return new WaitForSecondsRealtime(7f);
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayEvacuationSiren();
     }
 
     public void DamagePlayer(float amount, string reason = "You drowned.")

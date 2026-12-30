@@ -69,7 +69,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "ThrowLifebuoy",
+                    "name": "ToggleLifeJacket",
                     "type": "Button",
                     "id": "e784b143-1792-48ac-a957-20ab33e83956",
                     "expectedControlType": "Button",
@@ -78,7 +78,7 @@
                     "initialStateCheck": false
                 },
                 {
-                    "name": "WearLifebuoy",
+                    "name": "ToggleFlashlight",
                     "type": "Button",
                     "id": "64e86b71-61ed-43b8-a40e-353c214053ee",
                     "expectedControlType": "Button",
@@ -378,7 +378,7 @@
                 {
                     "name": "",
                     "id": "e1482549-9306-4c45-9613-776d5b5aa9ee",
-                    "path": "<Keyboard>/e",
+                    "path": "<Keyboard>/f",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
@@ -404,7 +404,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
-                    "action": "ThrowLifebuoy",
+                    "action": "ToggleLifeJacket",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -415,18 +415,18 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "Gamepad",
-                    "action": "ThrowLifebuoy",
+                    "action": "ToggleLifeJacket",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
                 {
                     "name": "",
                     "id": "4689e39b-26dc-4e5d-b9c8-439373f3662f",
-                    "path": "<Keyboard>/f",
+                    "path": "<Keyboard>/y",
                     "interactions": "",
                     "processors": "",
                     "groups": "Keyboard&Mouse",
-                    "action": "WearLifebuoy",
+                    "action": "ToggleFlashlight",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },
@@ -437,7 +437,7 @@
                     "interactions": "",
                     "processors": "",
                     "groups": "Gamepad",
-                    "action": "WearLifebuoy",
+                    "action": "ToggleFlashlight",
                     "isComposite": false,
                     "isPartOfComposite": false
                 },

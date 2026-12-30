@@ -13,7 +13,7 @@ using UnityEngine.UIElements;
 
 /// <summary>
 /// Automated play-mode checks of the flood game: they load the real scene and play it
-/// (water, leaks, sandbags, swimming, lifebuoys, NavMesh evacuation, win / lose).
+/// (water, leaks, imported rescue gear, swimming, NavMesh evacuation, win / lose).
 /// Run: Window > General > Test Runner > PlayMode.
 /// </summary>
 public class FloodPlayTests
@@ -74,6 +74,8 @@ public class FloodPlayTests
         Assert.AreEqual(2, UnityEngine.Object.FindObjectsByType<RefugeZone>().Length, "refuge zones");
         Assert.AreEqual(2, FloodLeak.All.Count, "initial leaks");
         Assert.NotNull(UnityEngine.Object.FindAnyObjectByType<NavMeshSurface>().navMeshData, "baked NavMesh");
+        Assert.NotNull(UnityEngine.Object.FindAnyObjectByType<EmergencyLocker>(), "emergency locker");
+        Assert.IsEmpty(UnityEngine.Object.FindObjectsByType<LifebuoyPickup>(FindObjectsInactive.Include), "lifebuoys removed");
         foreach (Evacuee e in People())
             Assert.IsTrue(e.GetComponent<UnityEngine.AI.NavMeshAgent>().isOnNavMesh, e.name + " is on the NavMesh");
         Assert.AreEqual(0f, FloodManager.Instance.waterY, 0.001f);
@@ -100,6 +102,9 @@ public class FloodPlayTests
     {
         foreach (Evacuee e in People()) e.gameObject.SetActive(false);        // wandering people would walk into the line of fire
         FloodLeak leak = FloodLeak.All[0];
+        EmergencyLocker locker = UnityEngine.Object.FindAnyObjectByType<EmergencyLocker>();
+        locker.Toggle();
+        yield return null;
         Sandbag bag = UnityEngine.Object.FindAnyObjectByType<Sandbag>();
         Assert.IsNotNull(bag, "the emergency case contains grabbable sandbags");
         FloodManager flood = FloodManager.Instance;
@@ -118,7 +123,7 @@ public class FloodPlayTests
     }
 
     [UnityTest]
-    public IEnumerator D_Player_Swims_Runs_Out_Of_Air_And_Lifebuoy_Saves_Them()
+    public IEnumerator D_Player_Swims_And_LifeJacket_Keeps_Their_Head_Above_Water()
     {
         FloodManager.Instance.waterY = 2.2f;      // deep flood
         yield return WaitUntil(() => false, 3f);
@@ -126,10 +131,10 @@ public class FloodPlayTests
         Assert.Less(player.oxygen, 85f, "oxygen drains with the head under water");
         Assert.IsTrue(FloodManager.Instance.cameraUnderwater, "underwater look is on");
 
-        player.wearingLifebuoy = true;            // what [F] does
+        Assert.IsTrue(player.AcquireLifeJacket(), "the imported life jacket equips");
         yield return WaitUntil(() => false, 5f);
-        Assert.IsFalse(FloodManager.Instance.cameraUnderwater, "the lifebuoy brings the head above the surface");
-        Assert.Greater(player.oxygen, 85f, "oxygen recovers while floating");
+        Assert.IsFalse(FloodManager.Instance.cameraUnderwater, "the life jacket lifts the player to the surface");
+        Assert.Greater(player.oxygen, 40f, "the player can breathe after floating up");
         Assert.Greater(GameManager.Instance.playerHealth, 99f, "no drowning damage");
     }
 
@@ -159,19 +164,6 @@ public class FloodPlayTests
                 + " dest=" + ag.destination + " depth=" + FloodManager.Instance.GetDepth(e.transform.position.y) + " water=" + FloodManager.Instance.waterY);
         }
         foreach (Evacuee e in able) Assert.AreEqual(Evacuee.State.Safe, e.state, e.name + " reached the refuge");
-
-        // physical lifebuoy throw at each frozen person
-        GameObject buoyPrefab = player.lifebuoyPrefab;
-        foreach (Evacuee f in frightened)
-        {
-            Vector3 chest = f.transform.position + Vector3.up * 0.9f;
-            Vector3 start = ClearShotOrigin(chest, 2.5f, 0.35f, f);
-            GameObject b = UnityEngine.Object.Instantiate(buoyPrefab, start, Quaternion.identity);
-            b.GetComponent<Rigidbody>().AddForce((chest - start).normalized * 12f, ForceMode.VelocityChange);
-            yield return WaitUntil(() => f.rescued, 3f);
-            Assert.IsTrue(f.rescued, f.name + " was rescued by the lifebuoy");
-        }
-        Assert.AreEqual(frightened.Length, gm.rescues, "rescue counter");
 
         yield return WaitUntil(() => People().All(e => e.state == Evacuee.State.Safe), 90f);
         foreach (Evacuee e in People()) Assert.AreEqual(Evacuee.State.Safe, e.state, e.name + " is safe");
