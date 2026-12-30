@@ -4,16 +4,16 @@ The fire game was turned into a **flash-flood rescue game**. The old fire versio
 
 ## 1. The game
 
-An office building is flooding. Water comes in from the river and from burst drains (the old "fires"). The water keeps rising up to 3 m.
+An office building is flooding. Water comes in from the river and from exactly two burst plumbing pipes: one visibly emerges from the west wall and one rises from the floor. The water keeps rising up to 3 m.
 
 **High ground** = the two mezzanines (stairs at the north wall). The west stairs get blocked by debris after the surge, so everybody must use the east ones.
 
 ### How people save themselves
 | Who | How |
 |---|---|
-| **Evacuees** (NavMesh agents) | Wander while waiting. Run to the nearest *reachable* high ground when the alarm sounds, when the water reaches their knees, or when they **see** a big burst drain (VisionSensor). Wading/swimming slows them down. People who cannot swim **freeze** when the surge hits ("HELP!") and drown after 12 s in deep water unless rescued. |
+| **Evacuees** (NavMesh agents) | Wander while waiting. Run to the nearest *reachable* high ground when the alarm sounds, when the water reaches their knees, or when they **see** a burst plumbing pipe (VisionSensor). Wading/swimming slows them down. People who cannot swim **freeze** when the surge hits ("HELP!") and drown after 12 s in deep water unless rescued. |
 | **The player** | Climb the stairs to the high ground, **swim** (Space = up, Ctrl = dive), watch the **oxygen** bar, put on a **lifebuoy** (F) to float and not drown, jump onto/behind **floating furniture** (chairs, yoga balls... have buoyancy). |
-| **The player rescuing others** | Pull the **alarm** (E), take **lifebuoys** (E) and **throw** them (RMB, with aim assist) at frozen people; seal burst drains with **sandbags** (pick up the launcher with E, LMB to throw) to slow the flood. |
+| **The player rescuing others** | Pull the **alarm** (E), take **lifebuoys** (E) and **throw** them (RMB, with aim assist) at frozen people; seal the burst plumbing pipes with **sandbags** (pick up the launcher with E, LMB to throw) to slow the flood. |
 
 Win: everybody (and you) on the high ground. Lose: someone drowns, you drown, or the 2:30 timer ends.
 
@@ -25,7 +25,7 @@ Win: everybody (and you) on the high ground. Lose: someone drowns, you drown, or
 | Collisions / triggers | `Sandbag`, `Lifebuoy` (`OnCollisionEnter`), `RefugeZone`, `JetZone` (`OnTriggerEnter/Stay/Exit`, `CompareTag`) |
 | Geometric transformations | `FloodManager` (water volume scaled/moved), `FloodLeak` (scale pulse), `SurgeBlock` (falling debris), `LifebuoyPickup` (rotation), `RefugeSign` (bobbing), `Billboard`, `AlarmBeacon` |
 | Find / manipulate GameObjects | `FindAnyObjectByType`, `FindObjectsByType`, `GameObject.Find("SpawnPoints")`, `GetComponentInParent`, tags, `SetActive` |
-| Instantiate / Destroy | leaks spread (`FloodLeak.Spread`), sandbags & lifebuoys thrown, evacuees spawned (`EvacueeSpawner`), pick-ups and leaks destroyed |
+| Instantiate / Destroy | sandbags & lifebuoys thrown, evacuees spawned (`EvacueeSpawner`), pick-ups and plugged leaks destroyed; the two plumbing bursts are fixed and do not spread |
 | User input | **new Input System** — `Assets/FloodControls.inputactions` (Move, Look, Jump, Fire, Interact...). `PlayerController` subscribes to `performed` callbacks in `OnEnable` and unsubscribes in `OnDisable`; works with keyboard + mouse **and gamepad** |
 | AI Navigation | `NavMeshSurface` (baked), `NavMeshAgent` evacuees (`Evacuee`: pathfinding, `CalculatePath`, `SamplePosition`, wander, flee to refuge, speed by water depth, avoidance priority), `NavMeshObstacle` with carving (`SurgeDebris`), perception (`VisionSensor`: distance → angle → raycast, scan interval, gizmos) |
 | User interfaces | UI Toolkit: `MainMenu.uxml/.uss` + `MenuController` (Play / Options / Quit, Slider, Toggle, DropdownField, Foldout), `HUD.uxml/.uss` + `HUDController` (classes, `Q<>` in `OnEnable`, callbacks removed in `OnDisable`, **data binding** with `[CreateProperty]`, `ListView` mission log, Scale With Screen Size 1920×1080) |

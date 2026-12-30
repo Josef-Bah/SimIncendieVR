@@ -30,7 +30,7 @@ public static class FloodSceneBuilder
     const float StairZ = 6.65f, StairW = 2.3f;
 
     static Transform levelRoot, propsRoot, lightsRoot;
-    static Material matFloor, matWall, matDeck, matStair, matRail, matRoof, matDebris, matStreet, matWater, matAccent;
+    static Material matFloor, matWall, matDeck, matStair, matRail, matRoof, matDebris, matStreet, matWater, matAccent, matBurstPipe, matBurstPipeDark;
     static readonly List<Light> interiorLights = new List<Light>();
 
     // =================================================================== entry points
@@ -79,8 +79,15 @@ public static class FloodSceneBuilder
         SandbagLauncher launcher = BuildLauncher(sandbagPrefab);
         BuildAlarm();
         BuildLifebuoyPickups(pickupPrefab);
-        foreach (Vector3 p in new[] { new Vector3(0f, 0f, -3.4f), new Vector3(9f, 0f, -3f) })
-            ((GameObject)PrefabUtility.InstantiatePrefab(leakPrefab)).transform.position = p;
+        GameObject wallBurst = (GameObject)PrefabUtility.InstantiatePrefab(leakPrefab);
+        wallBurst.name = "Burst Pipe - West Wall";
+        wallBurst.transform.position = new Vector3(-14.96f, 1.45f, -1f);
+        ConfigureBurstPipeSource(wallBurst, true);
+
+        GameObject floorBurst = (GameObject)PrefabUtility.InstantiatePrefab(leakPrefab);
+        floorBurst.name = "Burst Pipe - Floor";
+        floorBurst.transform.position = new Vector3(9f, 0f, -3f);
+        ConfigureBurstPipeSource(floorBurst, false);
 
         BuildManagers(water, surgeBlock, sun, evacuees);
         BuildUI();
@@ -142,6 +149,8 @@ public static class FloodSceneBuilder
         matDebris = FloodEditorUtil.MakeMaterial("Mat_FloodDebris", new Color(0.30f, 0.22f, 0.14f), 0.1f);
         matStreet = FloodEditorUtil.MakeMaterial("Mat_FloodStreet", new Color(0.16f, 0.17f, 0.18f), 0.1f);
         matWater  = FloodEditorUtil.MakeTransparentMaterial("Mat_FloodWater", new Color(0.10f, 0.45f, 0.62f, 0.62f), MakeWaterTexture());
+        matBurstPipe = FloodEditorUtil.MakeMaterial("Mat_BurstPipe", new Color(0.50f, 0.55f, 0.58f), 0.72f, 0.72f);
+        matBurstPipeDark = FloodEditorUtil.MakeMaterial("Mat_BurstPipeDark", new Color(0.07f, 0.09f, 0.10f), 0.2f, 0.15f);
     }
 
     static Texture2D MakeWaterTexture()
@@ -242,9 +251,59 @@ public static class FloodSceneBuilder
 
         GameObject prefab = SavePrefab(root, "FloodLeak");
         var so = new SerializedObject(prefab.GetComponent<FloodLeak>());
-        so.FindProperty("leakPrefab").objectReferenceValue = prefab;           // spreads by instantiating itself
+        so.FindProperty("maxLeaks").intValue = 2;
+        so.FindProperty("leakPrefab").objectReferenceValue = null;              // this level has two fixed plumbing bursts
         so.ApplyModifiedPropertiesWithoutUndo();
         return prefab;
+    }
+
+    static void ConfigureBurstPipeSource(GameObject source, bool wallMounted)
+    {
+        FloodLeak leak = source.GetComponent<FloodLeak>();
+        leak.maxLeaks = 2;
+        leak.leakPrefab = null;
+        leak.growPerSecond = 0f;
+        leak.maxScale = 1f;
+
+        Transform grate = source.transform.Find("Grate");
+        if (grate != null) grate.gameObject.SetActive(false);
+        Transform puddle = source.transform.Find("Puddle");
+        if (puddle != null) puddle.gameObject.SetActive(false);
+
+        if (leak.jet != null)
+        {
+            leak.jet.transform.localPosition = wallMounted ? new Vector3(0.14f, 0f, 0f) : new Vector3(0f, 0.48f, 0f);
+            leak.jet.transform.localRotation = Quaternion.LookRotation(wallMounted ? Vector3.right : Vector3.up);
+        }
+
+        System.Action<string, Vector3, Vector3, Vector3, Material> addPipePart = (name, position, scale, euler, material) =>
+        {
+            GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            part.name = name;
+            Object.DestroyImmediate(part.GetComponent<Collider>());
+            part.transform.SetParent(source.transform, false);
+            part.transform.localPosition = position;
+            part.transform.localScale = scale;
+            part.transform.localRotation = Quaternion.Euler(euler);
+            part.GetComponent<Renderer>().sharedMaterial = material;
+        };
+
+        if (wallMounted)
+        {
+            // The pipe enters the west wall; its open end and spray face into the room (+X).
+            addPipePart("Wall Pipe - Broken Section", new Vector3(-0.30f, 0f, 0f), new Vector3(0.14f, 0.34f, 0.14f), new Vector3(0f, 0f, 90f), matBurstPipe);
+            addPipePart("Wall Pipe - Coupling", new Vector3(-0.41f, 0f, 0f), new Vector3(0.19f, 0.055f, 0.19f), new Vector3(0f, 0f, 90f), matBurstPipeDark);
+            addPipePart("Wall Pipe - Broken Rim", new Vector3(0.025f, 0f, 0f), new Vector3(0.20f, 0.055f, 0.20f), new Vector3(0f, 0f, 90f), matBurstPipe);
+            addPipePart("Wall Pipe - Dark Opening", new Vector3(0.065f, 0f, 0f), new Vector3(0.14f, 0.012f, 0.14f), new Vector3(0f, 0f, 90f), matBurstPipeDark);
+        }
+        else
+        {
+            // A short broken standpipe rises from the floor with the jet pointing upward.
+            addPipePart("Floor Pipe - Broken Section", new Vector3(0f, 0.18f, 0f), new Vector3(0.16f, 0.18f, 0.16f), Vector3.zero, matBurstPipe);
+            addPipePart("Floor Pipe - Coupling", new Vector3(0f, 0.32f, 0f), new Vector3(0.20f, 0.055f, 0.20f), Vector3.zero, matBurstPipeDark);
+            addPipePart("Floor Pipe - Broken Rim", new Vector3(0f, 0.38f, 0f), new Vector3(0.20f, 0.05f, 0.20f), Vector3.zero, matBurstPipe);
+            addPipePart("Floor Pipe - Dark Opening", new Vector3(0f, 0.425f, 0f), new Vector3(0.14f, 0.012f, 0.14f), Vector3.zero, matBurstPipeDark);
+        }
     }
 
     static GameObject MakeSandbagPrefab()
