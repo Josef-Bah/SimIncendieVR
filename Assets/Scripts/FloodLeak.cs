@@ -20,6 +20,7 @@ public class FloodLeak : MonoBehaviour
 
     float baseScale;
     float jetBaseRate = 60f;
+    bool sealedSource;
 
     /// <summary>How much this leak contributes to the flood (0..~2).</summary>
     public float Strength { get { return Mathf.Clamp01(health / maxHealth) * baseScale; } }
@@ -53,8 +54,12 @@ public class FloodLeak : MonoBehaviour
         health -= amount;
         if (health <= 0f)
         {
+            if (sealedSource) return;
+            sealedSource = true;
+            FloodManager.Instance?.RegisterLeakSealed();
             if (AudioManager.Instance != null) AudioManager.Instance.PlayPlug();
-            GameManager.Instance?.Log("A leak was sealed with sandbags.");
+            GameManager.Instance?.Log("Burst pipe sealed with a sandbag. The water is receding.");
+            GameManager.Instance?.Say("Pipe sealed. The flood is receding!", 3f);
             Destroy(gameObject);
         }
     }

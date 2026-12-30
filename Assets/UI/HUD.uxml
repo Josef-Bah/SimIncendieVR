@@ -29,8 +29,8 @@
         <ui:VisualElement name="help-panel" picking-mode="Ignore" class="help-panel">
             <ui:Label text="CONTROLS" picking-mode="Ignore" class="help-title" />
             <ui:Label text="WASD / ZQSD move   Shift run   Space jump / swim up   Ctrl dive" picking-mode="Ignore" class="help-line" />
-            <ui:Label text="[E] interact (alarm, launcher, lifebuoy)" picking-mode="Ignore" class="help-line" />
-            <ui:Label text="[LMB] throw sandbags at leaks   [G] drop launcher" picking-mode="Ignore" class="help-line" />
+            <ui:Label text="[E] interact / take a sandbag from the emergency case" picking-mode="Ignore" class="help-line" />
+            <ui:Label text="[LMB] place or throw sandbag at a burst pipe   [G] drop" picking-mode="Ignore" class="help-line" />
             <ui:Label text="[RMB] throw lifebuoy to a swimmer   [F] wear lifebuoy" picking-mode="Ignore" class="help-line" />
             <ui:Label text="[M] mute   [R] restart   [Esc] menu   [H] hide this" picking-mode="Ignore" class="help-line" />
         </ui:VisualElement>

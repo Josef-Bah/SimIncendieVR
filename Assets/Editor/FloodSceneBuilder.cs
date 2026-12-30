@@ -76,7 +76,7 @@ public static class FloodSceneBuilder
 
         Transform spawnPoints = BuildSpawnPoints();
         PlayerRig player = BuildPlayer(lifebuoyPrefab, torus);
-        SandbagLauncher launcher = BuildLauncher(sandbagPrefab);
+        BuildEmergencySandbagCase(sandbagPrefab);
         BuildAlarm();
         BuildLifebuoyPickups(pickupPrefab);
         GameObject wallBurst = (GameObject)PrefabUtility.InstantiatePrefab(leakPrefab);
@@ -804,51 +804,57 @@ public static class FloodSceneBuilder
         return new PlayerRig { player = p, cam = camGo.transform, hand = hand };
     }
 
-    static SandbagLauncher BuildLauncher(GameObject sandbagPrefab)
+    static void BuildEmergencySandbagCase(GameObject sandbagPrefab)
     {
-        var root = new GameObject("SandbagLauncher");
-        root.transform.position = new Vector3(1.6f, 0.3f, 0.9f);
-        var rb = root.AddComponent<Rigidbody>();
-        rb.mass = 3f;
-        var bc = root.AddComponent<BoxCollider>();
-        bc.size = new Vector3(0.24f, 0.26f, 0.62f);
+        var root = new GameObject("Emergency Sandbag Case");
+        root.transform.position = new Vector3(13.0f, 0f, -6.65f);
+        var yellow = FloodEditorUtil.MakeMaterial("Mat_EmergencyCase", new Color(0.92f, 0.55f, 0.08f), 0.25f);
 
-        Material orange = FloodEditorUtil.MakeMaterial("Mat_LauncherOrange", new Color(0.95f, 0.5f, 0.1f), 0.4f);
-        Material dark = FloodEditorUtil.MakeMaterial("Mat_LauncherDark", new Color(0.12f, 0.12f, 0.14f), 0.5f, 0.6f);
+        System.Action<string, Vector3, Vector3, Material> panel = (name, position, scale, material) =>
+        {
+            GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = name;
+            part.transform.SetParent(root.transform, false);
+            part.transform.localPosition = position;
+            part.transform.localScale = scale;
+            part.GetComponent<Renderer>().sharedMaterial = material;
+            part.isStatic = true;
+        };
 
-        var body = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        body.name = "Body";
-        Object.DestroyImmediate(body.GetComponent<Collider>());
-        body.transform.SetParent(root.transform, false);
-        body.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        body.transform.localScale = new Vector3(0.2f, 0.28f, 0.2f);
-        body.GetComponent<Renderer>().sharedMaterial = orange;
+        // Open-top case with low sides so its contents stay visible and easy to reach.
+        panel("Case Base", new Vector3(0f, 0.16f, 0f), new Vector3(1.35f, 0.22f, 0.95f), yellow);
+        panel("Case Back", new Vector3(0f, 0.48f, -0.42f), new Vector3(1.35f, 0.48f, 0.11f), yellow);
+        panel("Case Left Side", new Vector3(-0.62f, 0.37f, 0f), new Vector3(0.11f, 0.36f, 0.95f), yellow);
+        panel("Case Right Side", new Vector3(0.62f, 0.37f, 0f), new Vector3(0.11f, 0.36f, 0.95f), yellow);
+        panel("Case Front Lip", new Vector3(0f, 0.30f, 0.42f), new Vector3(1.35f, 0.20f, 0.11f), yellow);
 
-        var barrel = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-        barrel.name = "Barrel";
-        Object.DestroyImmediate(barrel.GetComponent<Collider>());
-        barrel.transform.SetParent(root.transform, false);
-        barrel.transform.localPosition = new Vector3(0f, 0f, 0.34f);
-        barrel.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
-        barrel.transform.localScale = new Vector3(0.14f, 0.08f, 0.14f);
-        barrel.GetComponent<Renderer>().sharedMaterial = dark;
+        var label = new GameObject("SANDBAGS Label");
+        label.transform.SetParent(root.transform, false);
+        label.transform.localPosition = new Vector3(0f, 0.53f, 0.478f);
+        label.transform.localRotation = Quaternion.identity;
+        var text = label.AddComponent<TextMeshPro>();
+        text.text = "EMERGENCY\nSANDBAGS";
+        text.fontSize = 2.7f;
+        text.alignment = TextAlignmentOptions.Center;
+        text.color = new Color(0.08f, 0.09f, 0.1f);
+        text.rectTransform.sizeDelta = new Vector2(1.15f, 0.42f);
 
-        var grip = GameObject.CreatePrimitive(PrimitiveType.Cube);
-        grip.name = "Grip";
-        Object.DestroyImmediate(grip.GetComponent<Collider>());
-        grip.transform.SetParent(root.transform, false);
-        grip.transform.localPosition = new Vector3(0f, -0.17f, -0.05f);
-        grip.transform.localScale = new Vector3(0.07f, 0.16f, 0.09f);
-        grip.GetComponent<Renderer>().sharedMaterial = dark;
-
-        var nozzle = new GameObject("Nozzle").transform;
-        nozzle.SetParent(root.transform, false);
-        nozzle.localPosition = new Vector3(0f, 0f, 0.5f);
-
-        var l = root.AddComponent<SandbagLauncher>();
-        l.sandbagPrefab = sandbagPrefab;
-        l.nozzle = nozzle;
-        return l;
+        Vector3[] bagPositions =
+        {
+            new Vector3(-0.37f, 0.39f, -0.18f), new Vector3(0f, 0.39f, -0.18f),
+            new Vector3(0.37f, 0.39f, -0.18f), new Vector3(-0.18f, 0.39f, 0.16f),
+            new Vector3(0.18f, 0.39f, 0.16f)
+        };
+        for (int i = 0; i < bagPositions.Length; i++)
+        {
+            GameObject bag = (GameObject)PrefabUtility.InstantiatePrefab(sandbagPrefab);
+            bag.name = $"Emergency Sandbag {i + 1}";
+            bag.transform.SetParent(root.transform, false);
+            bag.transform.localPosition = bagPositions[i];
+            bag.transform.localRotation = Quaternion.Euler(0f, i * 37f, 0f);
+            System.Type grabType = System.Type.GetType("UnityEngine.XR.Interaction.Toolkit.Interactables.XRGrabInteractable, Unity.XR.Interaction.Toolkit", true);
+            bag.AddComponent(grabType);
+        }
     }
 
     static void BuildAlarm()

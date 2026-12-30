@@ -128,7 +128,9 @@ public class HUDController : MonoBehaviour
 
         if (FloodManager.Instance != null)
         {
-            data.Water = $"Water: {FloodManager.Instance.waterY:0.00} m  (+{FloodManager.Instance.currentRise * 60f:0.0} m/min)";
+            float rate = FloodManager.Instance.currentRise * 60f;
+            string trend = rate < 0f ? $"(-{Mathf.Abs(rate):0.0} m/min)" : $"(+{rate:0.0} m/min)";
+            data.Water = $"Water: {FloodManager.Instance.waterY:0.00} m  {trend}";
             underwaterOverlay.EnableInClassList("hidden", !FloodManager.Instance.cameraUnderwater);
         }
 

@@ -6,6 +6,8 @@ The fire game was turned into a **flash-flood rescue game**. The old fire versio
 
 An office building is flooding. Water comes in from the river and from exactly two burst plumbing pipes: one visibly emerges from the west wall and one rises from the floor. The water keeps rising up to 3 m.
 
+An open yellow **Emergency Sandbag Case** sits in the southeast corner and holds five individually grabbable sandbags. A bag seals a pipe on contact; sealing even one source makes the overall water level recede.
+
 **High ground** = the two mezzanines (stairs at the north wall). The west stairs get blocked by debris after the surge, so everybody must use the east ones.
 
 ### How people save themselves
@@ -13,7 +15,7 @@ An office building is flooding. Water comes in from the river and from exactly t
 |---|---|
 | **Evacuees** (NavMesh agents) | Wander while waiting. Run to the nearest *reachable* high ground when the alarm sounds, when the water reaches their knees, or when they **see** a burst plumbing pipe (VisionSensor). Wading/swimming slows them down. People who cannot swim **freeze** when the surge hits ("HELP!") and drown after 12 s in deep water unless rescued. |
 | **The player** | Climb the stairs to the high ground, **swim** (Space = up, Ctrl = dive), watch the **oxygen** bar, put on a **lifebuoy** (F) to float and not drown, jump onto/behind **floating furniture** (chairs, yoga balls... have buoyancy). |
-| **The player rescuing others** | Pull the **alarm** (E), take **lifebuoys** (E) and **throw** them (RMB, with aim assist) at frozen people; seal the burst plumbing pipes with **sandbags** (pick up the launcher with E, LMB to throw) to slow the flood. |
+| **The player rescuing others** | Pull the **alarm** (E), take **lifebuoys** (E) and **throw** them (RMB, with aim assist) at frozen people; take a sandbag from the emergency case with **E** (or grab one with an XR hand/controller), then place or throw it onto a burst pipe to seal it and make the water recede. |
 
 Win: everybody (and you) on the high ground. Lose: someone drowns, you drown, or the 2:30 timer ends.
 

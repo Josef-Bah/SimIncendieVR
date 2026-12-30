@@ -51,7 +51,7 @@ public class PlayerController : MonoBehaviour
     ContinuousMoveProvider xrMoveProvider;
     float xrWalkMoveSpeed;
     float pitch;
-    SandbagLauncher held;
+    Sandbag held;
     bool jumpRequested;
 
     // input actions
@@ -147,7 +147,12 @@ public class PlayerController : MonoBehaviour
         }
 
         UpdatePrompt();
-        if (held != null && fire.IsPressed()) held.Shoot();        // [LMB] is held down: keep throwing sandbags
+        if (held != null && fire.WasPressedThisFrame())
+        {
+            Sandbag bag = held;
+            held = null;
+            bag.Drop((cameraTransform.forward + Vector3.up * 0.08f).normalized * 8f);
+        }
         UpdateOxygen();
     }
 
@@ -266,7 +271,7 @@ public class PlayerController : MonoBehaviour
         string prompt = "";
         if (RayHit(out RaycastHit hit))
         {
-            if (hit.collider.GetComponentInParent<SandbagLauncher>() != null && held == null) prompt = "[E] Pick up the sandbag launcher";
+            if (hit.collider.GetComponentInParent<Sandbag>() != null && held == null) prompt = "[E] Take a sandbag";
             else if (hit.collider.GetComponentInParent<AlarmButton>() != null) prompt = "[E] Sound the flood alarm";
             else if (hit.collider.GetComponentInParent<LifebuoyPickup>() != null) prompt = "[E] Take the lifebuoy";
         }
@@ -274,7 +279,7 @@ public class PlayerController : MonoBehaviour
         if (HUDController.Instance != null)
         {
             HUDController.Instance.SetPrompt(prompt);
-            HUDController.Instance.SetTool(held != null ? $"Sandbags: {held.charge:0}%   [LMB] throw at leaks   [G] drop" : "");
+            HUDController.Instance.SetTool(held != null ? "Sandbag   [LMB] place/throw at a burst pipe   [G] drop" : "");
             HUDController.Instance.SetLifebuoys(lifebuoys, wearingLifebuoy);
         }
     }
@@ -283,11 +288,11 @@ public class PlayerController : MonoBehaviour
     {
         if (GameManager.Instance.gameOver || !RayHit(out RaycastHit hit)) return;
 
-        SandbagLauncher launcher = hit.collider.GetComponentInParent<SandbagLauncher>();
+        Sandbag bag = hit.collider.GetComponentInParent<Sandbag>();
         AlarmButton btn = hit.collider.GetComponentInParent<AlarmButton>();
         LifebuoyPickup ring = hit.collider.GetComponentInParent<LifebuoyPickup>();
 
-        if (launcher != null && held == null) { launcher.PickUp(handPoint); held = launcher; }
+        if (bag != null && held == null) { bag.PickUp(handPoint); held = bag; }
         else if (btn != null) btn.Press();
         else if (ring != null) ring.Collect(this);
     }

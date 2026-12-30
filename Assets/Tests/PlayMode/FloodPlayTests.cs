@@ -99,35 +99,22 @@ public class FloodPlayTests
     public IEnumerator C_Sandbags_Seal_A_Leak()
     {
         foreach (Evacuee e in People()) e.gameObject.SetActive(false);        // wandering people would walk into the line of fire
-        SandbagLauncher launcher = UnityEngine.Object.FindAnyObjectByType<SandbagLauncher>();
         FloodLeak leak = FloodLeak.All[0];
-        Vector3 target = leak.transform.position + Vector3.up * 0.5f;
-        Vector3 from = ClearShotOrigin(target, 3f, 0.15f, leak);
-        launcher.GetComponent<Rigidbody>().isKinematic = true;
-        launcher.transform.position = from;
-        launcher.transform.rotation = Quaternion.LookRotation(target - from);
+        Sandbag bag = UnityEngine.Object.FindAnyObjectByType<Sandbag>();
+        Assert.IsNotNull(bag, "the emergency case contains grabbable sandbags");
+        FloodManager flood = FloodManager.Instance;
+        float waterBeforeSeal = flood.waterY;
+        Rigidbody body = bag.GetComponent<Rigidbody>();
+        body.isKinematic = false;
+        bag.GetComponent<Collider>().enabled = true;
+        bag.transform.position = leak.GetComponent<Collider>().bounds.center + Vector3.up * 1.5f;
+        body.linearVelocity = Vector3.down * 2f;
 
-        string firstHit = "nothing";
-        if (Physics.Raycast(launcher.nozzle.position, launcher.nozzle.forward, out RaycastHit probe, 10f, ~0, QueryTriggerInteraction.Ignore))
-            firstHit = probe.collider.name + " at " + probe.distance.ToString("F2") + " m";
-        Debug.Log("[C] leak at " + leak.transform.position + ", the sandbag line of fire first hits: " + firstHit);
-
-        int shots = 0;
-        var tally = new System.Collections.Generic.Dictionary<string, int>();
-        while (leak != null && shots < 80)
-        {
-            Sandbag.lastHit = null;
-            Vector3 aim = leak.GetComponent<Collider>().bounds.center;            // the player keeps aiming at the leak
-            launcher.transform.rotation = Quaternion.LookRotation(aim - launcher.transform.position);
-            launcher.Shoot();
-            shots++;
-            yield return new WaitForSeconds(launcher.fireRate + 0.02f);
-            string h = Sandbag.lastHit ?? "(nothing yet)";
-            tally[h] = tally.TryGetValue(h, out int c0) ? c0 + 1 : 1;
-        }
-        Debug.Log("[C] what the sandbags hit: " + string.Join(", ", tally.Select(kv => kv.Key + " x" + kv.Value)) + " | leak health left: " + (leak != null ? leak.health.ToString("F0") : "sealed"));
-        Assert.IsTrue(leak == null, "the leak was sealed and destroyed after " + shots + " sandbags");
-        Assert.Less(launcher.charge, 100f, "ammo was used");
+        yield return WaitUntil(() => leak == null, 3f);
+        Assert.IsTrue(leak == null, "one sandbag placed on a burst pipe seals it");
+        yield return new WaitForFixedUpdate();
+        Assert.Less(flood.currentRise, 0f, "sealing a pipe makes the water recede");
+        Assert.LessOrEqual(flood.waterY, waterBeforeSeal, "the water level decreases after sealing");
     }
 
     [UnityTest]

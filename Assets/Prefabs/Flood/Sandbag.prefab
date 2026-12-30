@@ -153,5 +153,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1cd1ef9224a6e1f4d833b6019fb97b84, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Flood.Runtime::Sandbag
-  sealPower: 7
+  sealPower: 100
   landingRadius: 0.9

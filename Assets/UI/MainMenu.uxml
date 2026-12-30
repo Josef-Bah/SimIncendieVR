@@ -11,7 +11,7 @@
             <ui:Button name="options-button" text="Options" class="menu-button" />
             <ui:Button name="quit-button" text="Quit" class="menu-button" />
             <ui:Foldout name="controls-fold" text="Controls" value="false" class="controls-fold">
-                <ui:Label class="controls-text" text="WASD / ZQSD move, Shift run, Space jump or swim up, Ctrl dive&#10;[E] interact (alarm, launcher, lifebuoy)&#10;[LMB] throw sandbags at leaks, [G] drop the launcher&#10;[RMB] throw a lifebuoy, [F] wear a lifebuoy&#10;[H] help, [M] mute, [R] restart, [Esc] menu&#10;Gamepad: sticks, A jump, X interact, triggers fire / lifebuoy" />
+                <ui:Label class="controls-text" text="WASD / ZQSD move, Shift run, Space jump or swim up, Ctrl dive&#10;[E] interact (alarm, take sandbags, lifebuoy)&#10;[LMB] place or throw sandbags at burst pipes, [G] drop a bag&#10;[RMB] throw a lifebuoy, [F] wear a lifebuoy&#10;[H] help, [M] mute, [R] restart, [Esc] menu&#10;Gamepad: sticks, A jump, X interact, triggers throw / lifebuoy" />
             </ui:Foldout>
             <ui:Label text="v1.0  -  XRA 4SSA" class="version" />
         </ui:VisualElement>

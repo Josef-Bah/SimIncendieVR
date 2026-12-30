@@ -19,6 +19,7 @@ public class FloodManager : MonoBehaviour
     public float maxLevel = 3f;             // water never goes above this (refuges are higher)
     public float baseRise = 0.008f;         // m/s coming from the river outside
     public float risePerLeak = 0.006f;      // m/s added by one full-size leak
+    public float drainPerSealedLeak = 0.025f; // m/s removed after a pipe is sealed
 
     [Header("State (read-only)")]
     public float waterY;
@@ -32,6 +33,9 @@ public class FloodManager : MonoBehaviour
     Color oldFogColor;
     FogMode oldFogMode;
     float oldFogDensity;
+    int sealedLeaks;
+
+    public void RegisterLeakSealed() { sealedLeaks++; }
 
     void Awake()
     {
@@ -59,7 +63,8 @@ public class FloodManager : MonoBehaviour
         {
             currentRise = baseRise;
             foreach (FloodLeak leak in FloodLeak.All) currentRise += risePerLeak * leak.Strength;
-            waterY = Mathf.Min(waterY + currentRise * Time.deltaTime, maxLevel);
+            currentRise -= drainPerSealedLeak * sealedLeaks;
+            waterY = Mathf.Clamp(waterY + currentRise * Time.deltaTime, floorY, maxLevel);
         }
 
         ApplyVolume();
